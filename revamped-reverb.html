@@ -2246,7 +2246,7 @@ input[type="range"] {
     if (cap.maxPeak >= SILENT_PEAK) return;
     const reason = silentReason(engine.recStream);
     diag(`MIC quiet after 1s (take keeps rolling): max peak ${f3(cap.maxPeak)} (${reason})`);
-    showMicAlert(`No sound yet — that’s fine. This take will keep going until you hit Stop, and the quiet start is kept. ${CALL_HINT}`);
+    // No on-screen prompt: a quiet start is normal (he may come in 10+ s later).
   }
 
   function pcmToBuffer(ctx) {
