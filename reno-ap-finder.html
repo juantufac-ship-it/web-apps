@@ -1,0 +1,3705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0d14">
+<meta name="description" content="Reno AP Finder: sourced casino, free play, video poker, must-hit-by meter and payback reference for the Reno / Sparks / Carson / Fernley area. Planning tool - verify in person.">
+<title>Reno AP Finder</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
+<style>
+:root{--bg:#0a0d14;--panel:#121722;--panel2:#171e2c;--stroke:rgba(150,180,230,.16);--text:#e9eef8;--muted:#8d99b0;--accent:#7eb8ff;--ok:#7dcea0;--warn:#f2c46d;--bad:#ff7b88;--gold:#f0c35a;--font:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:var(--font);font-size:15px;-webkit-text-size-adjust:100%}
+body{display:flex;flex-direction:column;overflow:hidden}
+a{color:var(--accent)}
+header{padding:calc(8px + env(safe-area-inset-top)) 12px 6px;border-bottom:1px solid var(--stroke);background:var(--panel)}
+header h1{margin:0;font-size:16px;letter-spacing:.04em;text-transform:uppercase}
+header .sub{font-size:11px;color:var(--muted);margin-top:2px;line-height:1.35}
+.discl{font-size:11px;color:var(--warn);margin-top:3px;line-height:1.35}
+main{flex:1;min-height:0;position:relative;overflow:hidden}
+.view{position:absolute;inset:0;overflow:auto;-webkit-overflow-scrolling:touch;display:none}
+.view.on{display:block}
+#view-map.on{display:block;overflow:hidden}
+#map,#fallbackmap{position:absolute;inset:0;background:#0d1320}
+nav.tabs{display:flex;border-top:1px solid var(--stroke);background:var(--panel);padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs button{flex:1;padding:11px 4px;background:none;border:0;color:var(--muted);font:inherit;font-size:13px;border-top:2px solid transparent}
+nav.tabs button.on{color:var(--accent);border-top-color:var(--accent)}
+.filters{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 10px;border-bottom:1px solid var(--stroke)}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+input[type=search],select{background:var(--panel2);border:1px solid var(--stroke);color:var(--text);border-radius:9px;padding:8px 10px;font:inherit;font-size:14px;min-width:0}
+input[type=search]{flex:1 1 140px}
+.chip{background:var(--panel2);border:1px solid var(--stroke);color:var(--muted);border-radius:99px;padding:6px 10px;font:inherit;font-size:12px}
+.chip.on{background:rgba(126,184,255,.18);color:var(--accent);border-color:var(--accent)}
+.count{font-size:12px;color:var(--muted);padding:6px 12px}
+.card{margin:8px 10px;padding:10px 12px;background:var(--panel);border:1px solid var(--stroke);border-radius:12px}
+.card h3{margin:0 0 2px;font-size:15px}
+.card .meta{font-size:12px;color:var(--muted)}
+.card .tags{margin-top:6px;display:flex;gap:5px;flex-wrap:wrap}
+.tag{font-size:11px;padding:2px 7px;border-radius:99px;border:1px solid var(--stroke);color:var(--muted)}
+.tag.g{color:var(--ok);border-color:rgba(125,206,160,.4)} .tag.y{color:var(--gold);border-color:rgba(240,195,90,.4)} .tag.b{color:var(--accent);border-color:rgba(126,184,255,.4)}
+.score{float:right;text-align:right;font-size:11px;color:var(--muted)}
+.score b{display:block;font-size:18px;color:var(--gold)}
+.nv{color:#9aa4b8;font-style:italic}
+/* sheet */
+#sheet{position:fixed;inset:0;z-index:1000;display:none}
+#sheet.on{display:block}
+#sheet .bg{position:absolute;inset:0;background:rgba(0,0,0,.55)}
+#sheet .pane{position:absolute;left:0;right:0;bottom:0;max-height:92%;background:var(--panel);border-top-left-radius:16px;border-top-right-radius:16px;border:1px solid var(--stroke);display:flex;flex-direction:column}
+#sheet .head{padding:12px 14px 8px;border-bottom:1px solid var(--stroke);display:flex;gap:8px;align-items:flex-start}
+#sheet .head h2{margin:0;font-size:17px;flex:1}
+#sheet .head button{background:var(--panel2);border:1px solid var(--stroke);color:var(--text);border-radius:8px;padding:6px 10px;font:inherit}
+#sheet .body{overflow:auto;padding:4px 14px 24px;-webkit-overflow-scrolling:touch}
+.sec{margin:14px 0 4px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.fact{margin:6px 0;padding:8px 10px;background:var(--panel2);border-radius:9px;font-size:13.5px;line-height:1.4}
+.fact .src{display:block;margin-top:4px;font-size:11px;color:var(--muted)}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th,td{padding:5px 6px;border-bottom:1px solid var(--stroke);text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600;position:sticky;top:0;background:var(--panel)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.tw{overflow:auto;-webkit-overflow-scrolling:touch}
+/* guides */
+.seg{display:flex;gap:6px;overflow:auto;padding:8px 10px;border-bottom:1px solid var(--stroke);position:sticky;top:0;background:var(--bg);z-index:4}
+.seg .chip{white-space:nowrap}
+.doc{padding:6px 14px 40px;max-width:760px;margin:0 auto;line-height:1.5}
+.doc h2{font-size:18px;margin:14px 0 6px}
+.doc h3{font-size:15px;margin:16px 0 4px;color:var(--accent)}
+.doc p,.doc li{font-size:14px}
+.doc .box{background:var(--panel2);border:1px solid var(--stroke);border-radius:10px;padding:8px 10px;margin:8px 0;font-size:13.5px}
+.doc .warn{border-color:rgba(242,196,109,.5);color:var(--warn)}
+.doc .src{font-size:11px;color:var(--muted)}
+.bar{height:12px;border-radius:4px;background:linear-gradient(90deg,#4f8fe0,#7eb8ff);min-width:2px}
+.barrow{display:grid;grid-template-columns:96px 1fr 52px;gap:6px;align-items:center;margin:3px 0;font-size:12px}
+.barrow .v{text-align:right;font-variant-numeric:tabular-nums}
+.legend{font-size:11px;color:var(--muted)}
+.leaflet-container{background:#0d1320;font-family:var(--font)}
+.pin{width:26px;height:26px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+.pin span{display:block;transform:rotate(45deg);text-align:center;font-size:10px;line-height:22px;color:#fff;font-weight:700}
+#maplegend{position:absolute;left:8px;bottom:8px;z-index:500;background:rgba(18,23,34,.92);border:1px solid var(--stroke);border-radius:10px;padding:6px 8px;font-size:11px;color:var(--muted)}
+#maplegend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 4px 0 6px;vertical-align:middle}
+#mapnote{position:absolute;right:8px;top:8px;z-index:500;background:rgba(18,23,34,.92);border:1px solid var(--stroke);border-radius:10px;padding:6px 8px;font-size:11px;color:var(--warn);max-width:60%;display:none}
+.fbpin{position:absolute;transform:translate(-50%,-50%);width:16px;height:16px;border-radius:50%;border:2px solid #fff;padding:0;cursor:pointer}
+.fblab{position:absolute;transform:translate(8px,-50%);font-size:10px;color:#cdd7ea;white-space:nowrap;pointer-events:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>Reno AP Finder</h1>
+  <div class="sub">Data last updated <b id="upd"></b> &middot; <span id="cnt"></span> casinos &middot; every fact carries a source link and an as-of date; anything unconfirmed says "Not verified".</div>
+  <div class="discl">Planning tool only. Floors, paytables and promos change daily &mdash; verify in person. Not gambling advice; most casino games have a house edge.</div>
+</header>
+<main>
+  <section class="view on" id="view-list">
+    <div class="filters">
+      <div class="row"><input type="search" id="q" placeholder="Search name, city, club, game..." aria-label="Search"><select id="city" aria-label="City"></select><select id="sort" aria-label="Sort"></select></div>
+      <div class="row" style="margin-top:6px" id="chips"></div>
+    </div>
+    <div class="count" id="count"></div>
+    <div id="list"></div>
+  </section>
+  <section class="view" id="view-map"><div id="map"></div><div id="fallbackmap" style="display:none"></div><div id="mapnote"></div><div id="maplegend"></div></section>
+  <section class="view" id="view-guides">
+    <div class="seg" id="seg"></div>
+    <div class="doc" id="doc"></div>
+  </section>
+</main>
+<nav class="tabs"><button data-tab="list" class="on">List</button><button data-tab="map">Map</button><button data-tab="guides">Guides &amp; Data</button></nav>
+<div id="sheet"><div class="bg"></div><div class="pane"><div class="head"><h2 id="sh-title"></h2><button id="sh-close" aria-label="Close">Close</button></div><div class="body" id="sh-body"></div></div></div>
+
+<script>
+const DATA=[
+ {
+  "id": "atlantis",
+  "name": "Atlantis Casino Resort Spa",
+  "city": "Reno",
+  "area": "Reno",
+  "addr": "3800 S Virginia St, Reno, NV 89502",
+  "addr_src": "https://renothisweek.com/casinos",
+  "lat": 39.4889062,
+  "lon": -119.7934661,
+  "geo": "address-level (OSM Nominatim)",
+  "phone": "(775) 825-4700",
+  "web": "https://atlantiscasino.com",
+  "contact_src": "https://atlantiscasino.com/faq",
+  "status": {
+   "t": "Operating; Dec 2026 promotion page live",
+   "s": "https://atlantiscasino.com/more/events/150000-red-hot-riches-progressive",
+   "d": "2026-12-02"
+  },
+  "slots": {
+   "t": "~1,400 slot/VP machines; 61,000 sq ft floor (blog, undated 2026 edition); Megabucks, Buffalo series, Colossal Reels progressives reported",
+   "s": "https://www.chipcage.com/best-slots-to-play-at-atlantis-reno/",
+   "d": "2026-12-02"
+  },
+  "vp": [
+   {
+    "pct": 99.81,
+    "code": "DBDW",
+    "game": "Double Bonus Deuces Wild",
+    "dens": [
+     "25¢",
+     "$1"
+    ],
+    "prog": false
+   },
+   {
+    "pct": 99.8,
+    "code": "TB+",
+    "game": "Triple Bonus Plus",
+    "dens": [
+     "25¢",
+     "50¢"
+    ],
+    "prog": false
+   },
+   {
+    "pct": 99.73,
+    "code": "DW44",
+    "game": "Deuces Wild 25/16/10/4/4/3 (\"Not-So-Ugly Ducks\")",
+    "dens": [
+     "5¢",
+     "10¢",
+     "25¢",
+     "50¢",
+     "$1"
+    ],
+    "prog": false
+   },
+   {
+    "pct": 99.69,
+    "code": "SDB",
+    "game": "Super Double Bonus",
+    "dens": [
+     "25¢",
+     "50¢",
+     "$1"
+    ],
+    "prog": false
+   },
+   {
+    "pct": 99.58,
+    "code": "TDB",
+    "game": "Triple Double Bonus",
+    "dens": [
+     "2¢",
+     "5¢",
+     "10¢",
+     "25¢",
+     "50¢",
+     "$1",
+     "$2"
+    ],
+    "prog": true
+   },
+   {
+    "pct": 99.57,
+    "code": "WHA",
+    "game": "White Hot Aces",
+    "dens": [
+     "25¢",
+     "$1"
+    ],
+    "prog": false
+   },
+   {
+    "pct": 99.54,
+    "code": "JoB",
+    "game": "Jacks or Better",
+    "dens": [
+     "5¢",
+     "25¢",
+     "50¢",
+     "$1"
+    ],
+    "prog": false
+   }
+  ],
+  "vp_src": "https://www.vpfree2.com/casino/atlantis-casino-resort-spa",
+  "vp_present": true,
+  "club": {
+   "t": "Monarch Rewards (shared with Monarch Black Hawk). Tiers: Monarch 0 / Ruby 500 / Emerald 3,000 / Sapphire 15,000 / Royal Diamond 30,000 tier pts (+invite-only Black Diamond). Emerald+ get \"$15 for every 300 Tier Points\" bonus free play; Emerald+ birthday gift; Sapphire+ casino host. $1 comp = $0.50 free play. Offers only at issuing property.",
+   "s": "https://atlantiscasino.com/monarchrewards",
+   "d": "2026-12-02"
+  },
+  "newmem": {
+   "t": "Up to $1,000 free play within 48 hours of signing up, redeemed at the Monarch Rewards kiosk; unused free play expires after that; sign up in person at the Monarch Rewards desk (no online enrollment)",
+   "s": "https://atlantiscasino.com/monarchrewards",
+   "d": "2026-12-02"
+  },
+  "newmem_has": true,
+  "newmem_max": 1000,
+  "promos": [
+   {
+    "t": "Dec 1-31: $150,000 Red Hot Riches progressive - jackpot starts at $100,000, guaranteed to hit by $150,000 (must hit by Dec 31, 2026); play any slot with a Monarch Rewards card; +$50 free play each time the jackpot hits",
+    "s": "https://atlantiscasino.com/more/events/150000-red-hot-riches-progressive",
+    "d": "2026-12-02"
+   }
+  ],
+  "tourn": true,
+  "tourn_note": {
+   "t": "\"Free Slot Tournaments\" listed as a Monarch Rewards benefit at all tiers (schedule not verified)",
+   "s": "https://atlantiscasino.com/monarchrewards",
+   "d": "2026-12-02"
+  },
+  "app": {
+   "t": "Monarch Rewards app (Google Play/iOS): offers, tier & comp balances, progressive meter updates, keno, poker waitlist, free games. No app-download bonus found.",
+   "s": "https://play.google.com/store/apps/details?id=com.monarchrewards",
+   "d": "2024-11 (store listing updated Nov 8, 2024)"
+  },
+  "app_has": true,
+  "host": {
+   "t": "Casino host is a Sapphire tier benefit (15,000+ tier pts); Royal Diamond adds priority services",
+   "s": "https://atlantiscasino.com/monarchrewards",
+   "d": "2026-12-02"
+  },
+  "mailers": {
+   "t": "Offers based on play; check at a Monarch Rewards kiosk, the desk, or linked online account",
+   "s": "https://atlantiscasino.com/faq",
+   "d": "2026-12-02"
+  },
+  "mhb": [
+   {
+    "level": "yes",
+    "f": {
+     "t": "Reported: Colossal Reels progressives at Atlantis where \"Super Colossal\" and \"Ultimate Colossal\" must hit before $500 (blog, undated 2026 edition). Dec 2026 casino-wide \"Red Hot Riches\" promo is guaranteed-by $150,000.",
+     "s": "https://www.chipcage.com/best-slots-to-play-at-atlantis-reno/",
+     "d": "2026-12-02"
+    }
+   }
+  ],
+  "mhb_level": "yes",
+  "bj": {
+   "t": "Chart: 1-deck 3:2 H17 (double 10+, no DAS), 2-deck & 6-deck 3:2 H17, weekend \"Anything Goes\" 1-deck 6:5 (older chart; undated rows)",
+   "s": "https://easymoneyblackjack.com/reno-nv-blackjack-rules-conditions/",
+   "d": "chart header 2026; comments date 2013-2020"
+  },
+  "bj_level": 7,
+  "club_pub": true,
+  "dec_promo": true,
+  "newmem_chance": false,
+  "apnotes": [
+   {
+    "t": "vpFREE2 reports best video poker here: 99.81% Double Bonus Deuces Wild (25¢, $1). Reported by players; undated per entry.",
+    "s": "https://www.vpfree2.com/casino/atlantis-casino-resort-spa",
+    "d": "2026-12-02"
+   },
+   {
+    "t": "Super Colossal / Ultimate Colossal must-hit-by jackpots below $500 reported; Dec 2026 Red Hot Riches guaranteed-by $150,000 promo (see Promos).",
+    "s": "https://www.chipcage.com/best-slots-to-play-at-atlantis-reno/",
+    "d": "2026-12-02"
+   }
+  ]
+ },
+ {
+  "id": "peppermill",
+  "name": "Peppermill Resort Spa Casino",
+  "city": "Reno",
+  "area": "Reno",
+  "addr": "2707 S Virginia St, Reno, NV 89502",
+  "addr_src": "https://renothisweek.com/casinos",
+  "lat": 39.4986573,
+  "lon": -119.7998413,
+  "geo": "address-level (OSM Nominatim)",
+  "phone": "866-821-9996",
+  "web": "https://www.peppermillreno.com",
+  "contact_src": "https://www.bestofsierranevada.com/listing/video-poker",
+  "status": {
+   "t": "Operating; Dec 2026 promotion pages live",
+   "s": "https://www.peppermillreno.com/calendar/25k-bonus-times-slot-tournament-2/",
+   "d": "2026-12-02"
+  },
+  "slots": {
+   "t": "~1,700 slot machines (blog, undated 2026 edition); Dragon Link incl. two $1M high-limit versions per Peppermill press release",
+   "s": "https://www.chipcage.com/best-slots-to-play-at-atlantis-reno/",
+   "d": "2026-12-02"
+  },
+  "vp": [
+   {
+    "pct": 99.73,
+    "code": "DW44",
+    "game": "Deuces Wild 25/16/10/4/4/3 (\"Not-So-Ugly Ducks\")",
+    "dens": [
+     "5¢",
+     "10¢",
+     "25¢",
+     "50¢",
+     "$1",
+     "$2",
+     "$5"
+    ],
+    "prog": true
+   },
+   {
+    "pct": 99.62,
+    "code": "DDW",
+    "game": "Double Deuces Wild",
+    "dens": [
+     "25¢",
+     "50¢",
+     "$1"
+    ],
+    "prog": false
+   },
+   {
+    "pct": 99.6,
+    "code": "AA",
+    "game": "All American",
+    "dens": [
+     "25¢",
+     "$1"
+    ],
+    "prog": false
+   },
+   {
+    "pct": 99.58,
+    "code": "TDB",
+    "game": "Triple Double Bonus",
+    "dens": [
+     "10¢",
+     "25¢",
+     "50¢",
+     "$1"
+    ],
+    "prog": false
+   },
+   {
+    "pct": 99.54,
+    "code": "JoB",
+    "game": "Jacks or Better",
+    "dens": [
+     "1¢",
+     "2¢",
+     "5¢",
+     "10¢",
+     "20¢",
+     "25¢",
+     "50¢",
+     "$1",
+     "$2",
+     "$5",
+     "$10",
+     "$25"
+    ],
+    "prog": true
+   },
+   {
+    "pct": 99.46,
+    "code": "DDBAF",
+    "game": "Double Double Bonus Aces & Faces",
+    "dens": [
+     "25¢",
+     "$1"
+    ],
+    "prog": false
+   },
+   {
+    "pct": 99.26,
+    "code": "BPAF",
+    "game": "Bonus Poker Aces & Faces",
+    "dens": [
+     "25¢"
+    ],
+    "prog": false
+   }
+  ],
+  "vp_src": "https://www.vpfree2.com/casino/peppermill-hotel-casino",
+  "vp_present": true,
+  "club": {
+   "t": "Passport Rewards (also Western Village). Tiers by tier pts: Red <=499, Bronze 500, Gold 2,000 (birthday gift, VIP parking), Platinum 7,500, Diamond 30,000 (2:1 comp-to-free-play exchange). Base tier points exclude bonus tier points from multiplier promos.",
+   "s": "https://www.peppermillreno.com/gaming/passport-rewards/benefits/",
+   "d": "2026-12-02"
+  },
+  "newmem": {
+   "t": "\"Over $500\" free slot play in first two days: 25 base tier pts = $10, 50 = +$15, 150 = +$30, 350 = +$75, 600 = +$130, 1,200 = +$250 (cumulative). Redeem at a kiosk by 11:59pm the day after enrolling; free play valid 30 days; new accounts only, property of enrollment only.",
+   "s": "https://www.peppermillreno.com/gaming/passport-rewards/new-member-bonus/",
+   "d": "2026-12-02"
+  },
+  "newmem_has": true,
+  "newmem_max": 520,
+  "promos": [
+   {
+    "t": "Dec 6-7: $25,000 Bonus Times Slot Tournament - no registration; 1 entry per $1,000 coin-in in carded play, max 30 entries; $7,500 free play 1st prize; prizes down to 400th place ($20 FP)",
+    "s": "https://www.peppermillreno.com/calendar/25k-bonus-times-slot-tournament-2/",
+    "d": "2026-12-02"
+   },
+   {
+    "t": "Dec 25-27: $40,000 Make It Reindeer Weekend; 6X Tier Points Dec 25-26 (activate at kiosk before play)",
+    "s": "https://www.peppermillreno.com/calendar/40k-make-it-reindeer-weekend/",
+    "d": "2026-12-02"
+   }
+  ],
+  "tourn": true,
+  "tourn_note": null,
+  "app": null,
+  "app_has": false,
+  "host": {
+   "t": "Host thresholds not published; Platinum 7,500 / Diamond 30,000 tier pts are top tiers",
+   "s": "https://www.peppermillreno.com/gaming/passport-rewards/benefits/",
+   "d": "2026-12-02"
+  },
+  "mailers": null,
+  "mhb": [
+   {
+    "level": "maybe",
+    "f": {
+     "t": "Game titles reported at Peppermill: Dragon Link (random progressive, NOT must-hit-by), Huff N Puff Money Mansion (Sep 2024 handpay video), Ultimate Fire Link Triple Nova (2026 big-win video). Persistence/state mechanics of these specific versions NOT verified.",
+     "s": "https://www.peppermillreno.com/about-us/press-room/press-releases/dragon-link/",
+     "d": "2026-12-02"
+    }
+   }
+  ],
+  "mhb_level": "maybe",
+  "bj": {
+   "t": "Chart: 1-deck 3:2 (double 10+), 2-deck 3:2, 6-deck 3:2 H17 DAS (older chart)",
+   "s": "https://easymoneyblackjack.com/reno-nv-blackjack-rules-conditions/",
+   "d": "chart header 2026; comments date 2013-2020"
+  },
+  "bj_level": 7,
+  "club_pub": true,
+  "dec_promo": true,
+  "newmem_chance": false,
+  "apnotes": [
+   {
+    "t": "vpFREE2 reports best video poker here: 99.73% Deuces Wild 25/16/10/4/4/3 (\"Not-So-Ugly Ducks\") (5¢, 10¢, 25¢, 50¢, $1, $2). Reported by players; undated per entry.",
+    "s": "https://www.vpfree2.com/casino/peppermill-hotel-casino",
+    "d": "2026-12-02"
+   },
+   {
+    "t": "Dec 6-7 slot tournament has no registration and no buy-in; entries earned by carded coin-in ($1,000 per entry, max 30).",
+    "s": "https://www.peppermillreno.com/calendar/25k-bonus-times-slot-tournament-2/",
+    "d": "2026-12-02"
+   }
+  ]
+ },
+ {
+  "id": "gsr",
+  "name": "Grand Sierra Resort",
+  "city": "Reno",
+  "area": "Reno",
+  "addr": "2500 E 2nd St, Reno, NV 89595",
+  "addr_src": "https://www.williamhill.us/where-to-register-your-william-hill-us-mobile-application/",
+  "lat": 39.5234474,
+  "lon": -119.7788641,
+  "geo": "address-level (OSM Nominatim)",
+  "phone": "775-789-2000",
+  "web": "https://www.grandsierraresort.com",
+  "contact_src": "https://www.grandsierraresort.com/infinity-rewards",
+  "status": {
+   "t": "Operating; Dec 2026 promotion page live",
+   "s": "https://www.grandsierraresort.com/casino/events-and-promotions/mystery-free-play",
+   "d": "2026-12-02"
+  },
+  "slots": null,
+  "vp": [
+   {
+    "pct": 99.73,
+    "code": "DW44",
+    "game": "Deuces Wild 25/16/10/4/4/3 (\"Not-So-Ugly Ducks\")",
+    "dens": [
+     "25¢",
+     "50¢",
+     "$1"
+    ],
+    "prog": false
+   },
+   {
+    "pct": 99.64,
+    "code": "Bdlx",
+    "game": "Bonus Poker Deluxe",
+    "dens": [
+     "25¢",
+     "50¢",
+     "$1"
+    ],
+    "prog": false
+   },
+   {
+    "pct": 99.58,
+    "code": "TDB",
+    "game": "Triple Double Bonus",
+    "dens": [
+     "25¢",
+     "50¢",
+     "$1"
+    ],
+    "prog": false
+   },
+   {
+    "pct": 99.57,
+    "code": "WHA",
+    "game": "White Hot Aces",
+    "dens": [
+     "25¢",
+     "50¢",
+     "$1"
+    ],
+    "prog": false
+   },
+   {
+    "pct": 99.54,
+    "code": "JoB",
+    "game": "Jacks or Better",
+    "dens": [
+     "25¢",
+     "50¢",
+     "$1"
+    ],
+    "prog": false
+   },
+   {
+    "pct": 99.46,
+    "code": "DDBAF",
+    "game": "Double Double Bonus Aces & Faces",
+    "dens": [
+     "25¢",
+     "50¢",
+     "$1"
+    ],
+    "prog": false
+   },
+   {
+    "pct": 99.45,
+    "code": "BDW",
+    "game": "Bonus Deuces Wild",
+    "dens": [
+     "25¢",
+     "50¢",
+     "$1"
+    ],
+    "prog": false
+   }
+  ],
+  "vp_src": "https://www.vpfree2.com/casino/grand-sierra-resort",
+  "vp_present": true,
+  "club": {
+   "t": "Club Grand Infinity Rewards. Tiers (base pts, Apr 10-Mar 31): Premier 1,000 (2x daily multiplier), Elite 7,500 (3x), Legend 50,000 (4x), Iconic 200,000 (5x), Infinite invitation-only (6x, personal host). Slots $1 coin-in = 1 pt; video poker $2 = 1 pt; 1,000+ pts redeemable for free play.",
+   "s": "https://www.grandsierraresort.com/infinity-rewards",
+   "d": "2026-12-02"
+  },
+  "newmem": {
+   "t": "Up to $150 in same-day offers plus a 25%-off coupon (participating GSR-owned outlets) for new Infinity Rewards members; enroll in person with valid ID",
+   "s": "https://www.grandsierraresort.com/infinity-rewards",
+   "d": "2026-12-02"
+  },
+  "newmem_has": true,
+  "newmem_max": 150,
+  "promos": [
+   {
+    "t": "Tuesdays in December: Mystery Free Play - swipe Infinity Rewards card at a promotional kiosk 4am-11:59pm for a chance at up to $1,000 free play; free play valid 7 days",
+    "s": "https://www.grandsierraresort.com/casino/events-and-promotions/mystery-free-play",
+    "d": "2026-12-02"
+   }
+  ],
+  "tourn": false,
+  "tourn_note": null,
+  "app": {
+   "t": "Grand Sierra Resort app: sign up for Infinity Rewards, manage account, redeem offers (per App Store listing). No app-download bonus found.",
+   "s": "https://apps.apple.com/ca/app/grand-sierra-resort/id842864951",
+   "d": "2026-12-02"
+  },
+  "app_has": true,
+  "host": {
+   "t": "Hosts page on site; personal casino host listed for invitation-only Infinite tier",
+   "s": "https://www.grandsierraresort.com/infinity-rewards",
+   "d": "2026-12-02"
+  },
+  "mailers": {
+   "t": "Personalized offers and room discounts at all tiers; Mystery Free Play kiosk promos",
+   "s": "https://www.grandsierraresort.com/infinity-rewards",
+   "d": "2026-12-02"
+  },
+  "mhb": [],
+  "mhb_level": null,
+  "bj": {
+   "t": "Chart: 1-deck 3:2 (double 10+), 2-deck 3:2, 6-deck 3:2 H17; 6:5 games also exist incl. \"Blackjack Frenzy\" (older chart)",
+   "s": "https://easymoneyblackjack.com/reno-nv-blackjack-rules-conditions/",
+   "d": "chart header 2026; comments date 2013-2020"
+  },
+  "bj_level": 7,
+  "club_pub": true,
+  "dec_promo": true,
+  "newmem_chance": false,
+  "apnotes": [
+   {
+    "t": "vpFREE2 reports best video poker here: 99.73% Deuces Wild 25/16/10/4/4/3 (\"Not-So-Ugly Ducks\") (25¢, 50¢, $1). Reported by players; undated per entry.",
+    "s": "https://www.vpfree2.com/casino/grand-sierra-resort",
+    "d": "2026-12-02"
+   },
+   {
+    "t": "Club rules: members may be disqualified from point multipliers or get a reduced multiplier \"for any reason, including suspicion of advantage play\".",
+    "s": "https://www.grandsierraresort.com/infinity-rewards",
+    "d": "2026-12-02"
+   }
+  ]
+ },
+ {
+  "id": "silverlegacy",
+  "name": "Silver Legacy Resort Casino",
+  "city": "Reno",
+  "area": "Reno",
+  "addr": "407 N Virginia St, Reno, NV 89501",
+  "addr_src": "https://www.williamhill.us/where-to-register-your-william-hill-us-mobile-application/",
+  "lat": 39.5303728,
+  "lon": -119.8157743,
+  "geo": "address-level (OSM Nominatim)",
+  "phone": null,
+  "web": null,
+  "contact_src": null,
+  "status": null,
+  "slots": {
+   "t": "\"more than 1,000 slot machines\", 48 table games (tourism listing, undated)",
+   "s": "https://renothisweek.com/casinos",
+   "d": "2026-12-02"
+  },
+  "vp": [
+   {
+    "pct": 99.54,
+    "code": "JoB",
+    "game": "Jacks or Better",
+    "dens": [
+     "25¢",
+     "50¢",
+     "$1",
+     "$2",
+     "$5",
+     "$10"
+    ],
+    "prog": false
+   },
+   {
+    "pct": 99.44,
+    "code": "DDB+",
+    "game": "Double Double Bonus Plus",
+    "dens": [
+     "$1"
+    ],
+    "prog": false
+   },
+   {
+    "pct": 99.29,
+    "code": "JW",
+    "game": "Joker Wild (Kings or better)",
+    "dens": [
+     "25¢",
+     "50¢",
+     "$1"
+    ],
+    "prog": false
+   },
+   {
+    "pct": 99.24,
+    "code": "DBAF",
+    "game": "Double Bonus Aces & Faces",
+    "dens": [
+     "25¢"
+    ],
+    "prog": false
+   },
+   {
+    "pct": 99.17,
+    "code": "BP",
+    "game": "Bonus Poker",
+    "dens": [
+     "25¢",
+     "50¢",
+     "$1"
+    ],
+    "prog": true
+   },
+   {
+    "pct": 98.98,
+    "code": "DDB",
+    "game": "Double Double Bonus",
+    "dens": [
+     "25¢",
+     "50¢",
+     "$1",
+     "$2"
+    ],
+    "prog": true
+   },
+   {
+    "pct": 98.94,
+    "code": "JW",
+    "game": "Joker Wild (Kings or better)",
+    "dens": [
+     "25¢",
+     "50¢",
+     "$1"
+    ],
+    "prog": false
+   }
+  ],
+  "vp_src": "https://www.vpfree2.com/casino/silver-legacy",
+  "vp_present": true,
+  "club": {
+   "t": "Caesars Rewards (joining is free, starts at Gold). Platinum 5,000 / Diamond 15,000 / Diamond Plus 25,000 / Diamond Elite 75,000 tier credits per calendar year; 200 reward credits = $1 free play at a Caesars Rewards Center.",
+   "s": "https://www.casinos.com/guides/caesars-rewards-complete-guide",
+   "d": "2026-12-02"
+  },
+  "newmem": {
+   "t": "No Reno-specific new-member free play found. Caesars Rewards sign-up starts at Gold tier; ask the Caesars Rewards desk",
+   "s": "https://www.casinos.com/guides/caesars-rewards-complete-guide",
+   "d": "2026-12-02"
+  },
+  "newmem_has": false,
+  "newmem_max": 0,
+  "promos": [
+   {
+    "t": "Dec 19-26: 5X Caesars Rewards tier-credit multiplier at Silver Legacy & Eldorado (third-party independent-rep listing)",
+    "s": "https://gsviptravel.com/special-promotions",
+    "d": "2026-12-02"
+   }
+  ],
+  "tourn": false,
+  "tourn_note": null,
+  "app": {
+   "t": "Caesars Rewards app (mobile-exclusive offers). No Reno app bonus found.",
+   "s": "https://www.caesars.com/myrewards/earn-and-redeem",
+   "d": "2026-12-02"
+  },
+  "app_has": true,
+  "host": null,
+  "mailers": null,
+  "mhb": [],
+  "mhb_level": null,
+  "bj": {
+   "t": "Chart: 1-, 2-, 6-deck 3:2 H17; 1- and 2-deck 6:5 games also exist (older chart)",
+   "s": "https://easymoneyblackjack.com/reno-nv-blackjack-rules-conditions/",
+   "d": "chart header 2026; comments date 2013-2020"
+  },
+  "bj_level": 7,
+  "club_pub": true,
+  "dec_promo": true,
+  "newmem_chance": false,
+  "apnotes": [
+   {
+    "t": "vpFREE2 reports best video poker here: 99.54% Jacks or Better (25¢, 50¢, $1, $2, $5, $10). Reported by players; undated per entry.",
+    "s": "https://www.vpfree2.com/casino/silver-legacy",
+    "d": "2026-12-02"
+   },
+   {
+    "t": "A third-party guide claims \"100% video poker\" at Silver Legacy; vpFREE2 lists 99.54% best - conflict, treat as unverified.",
+    "s": "https://www.slotsedge.com/video-poker/full-pay/",
+    "d": "2026-12-02"
+   }
+  ]
+ },
+ {
+  "id": "eldorado",
+  "name": "Eldorado Resort Casino",
+  "city": "Reno",
+  "area": "Reno",
+  "addr": "345 N Virginia St, Reno, NV 89501",
+  "addr_src": "https://www.williamhill.us/where-to-register-your-william-hill-us-mobile-application/",
+  "lat": 39.5290357,
+  "lon": -119.8146463,
+  "geo": "address-level (OSM Nominatim)",
+  "phone": "800-879-8879 (OSM listing)",
+  "web": "https://www.caesars.com",
+  "contact_src": "https://nominatim.openstreetmap.org/",
+  "status": null,
+  "slots": null,
+  "vp": [
+   {
+    "pct": 99.54,
+    "code": "JoB",
+    "game": "Jacks or Better",
+    "dens": [
+     "25¢",
+     "50¢",
+     "$1",
+     "$2",
+     "$5",
+     "$10",
+     "$20",
+     "$25"
+    ],
+    "prog": true
+   },
+   {
+    "pct": 99.17,
+    "code": "BP",
+    "game": "Bonus Poker",
+    "dens": [
+     "$1",
+     "$2",
+     "$5",
+     "$10",
+     "$25"
+    ],
+    "prog": false
+   },
+   {
+    "pct": 98.98,
+    "code": "DDB",
+    "game": "Double Double Bonus",
+    "dens": [
+     "$1",
+     "$2",
+     "$5",
+     "$10",
+     "$25"
+    ],
+    "prog": false
+   },
+   {
+    "pct": 98.91,
+    "code": "DW44",
+    "game": "Deuces Wild 25/15/9/4/4/3 (\"Illinois/LV Airport\")",
+    "dens": [
+     "25¢",
+     "50¢",
+     "$1",
+     "$2",
+     "$5",
+     "$10",
+     "$20",
+     "$25"
+    ],
+    "prog": false
+   }
+  ],
+  "vp_src": "https://www.vpfree2.com/casino/eldorado-hotel-casino",
+  "vp_present": true,
+  "club": {
+   "t": "Caesars Rewards (joining is free, starts at Gold). Platinum 5,000 / Diamond 15,000 / Diamond Plus 25,000 / Diamond Elite 75,000 tier credits per calendar year; 200 reward credits = $1 free play.",
+   "s": "https://www.casinos.com/guides/caesars-rewards-complete-guide",
+   "d": "2026-12-02"
+  },
+  "newmem": {
+   "t": "No Reno-specific new-member free play found. Caesars Rewards sign-up starts at Gold tier; ask the Caesars Rewards desk",
+   "s": "https://www.casinos.com/guides/caesars-rewards-complete-guide",
+   "d": "2026-12-02"
+  },
+  "newmem_has": false,
+  "newmem_max": 0,
+  "promos": [
+   {
+    "t": "Dec 19-26: 5X Caesars Rewards tier-credit multiplier at Silver Legacy & Eldorado (third-party independent-rep listing; swipe at promotions kiosk; not valid on poker/ETG/simulcast)",
+    "s": "https://gsviptravel.com/special-promotions",
+    "d": "2026-12-02"
+   }
+  ],
+  "tourn": false,
+  "tourn_note": null,
+  "app": {
+   "t": "Caesars Rewards app (mobile-exclusive offers). No Reno app bonus found.",
+   "s": "https://www.caesars.com/myrewards/earn-and-redeem",
+   "d": "2026-12-02"
+  },
+  "app_has": true,
+  "host": null,
+  "mailers": null,
+  "mhb": [],
+  "mhb_level": null,
+  "bj": {
+   "t": "8 recorded games, 1/2/6-deck, 3:2 and 6:5, H17, $10-$50 min (records updated 25 Nov 2026; originals Sep 2025 / May 2025). 6-deck 3:2 DAS, RSA, no surrender; 1-deck 6:5 exists.",
+   "s": "https://blackjack.tools/casino/eldorado-reno-reno-289",
+   "d": "2026-11-25"
+  },
+  "bj_level": 10,
+  "club_pub": true,
+  "dec_promo": true,
+  "newmem_chance": false,
+  "apnotes": [
+   {
+    "t": "vpFREE2 reports best video poker here: 99.54% Jacks or Better (25¢, 50¢, $1, $2, $5, $10). Reported by players; undated per entry.",
+    "s": "https://www.vpfree2.com/casino/eldorado-hotel-casino",
+    "d": "2026-12-02"
+   }
+  ]
+ },
+ {
+  "id": "circus",
+  "name": "Circus Circus Reno",
+  "city": "Reno",
+  "area": "Reno",
+  "addr": "500 N Sierra St, Reno, NV 89503",
+  "addr_src": "https://www.williamhill.us/where-to-register-your-william-hill-us-mobile-application/",
+  "lat": 39.5318324,
+  "lon": -119.8161238,
+  "geo": "address-level (OSM Nominatim)",
+  "phone": null,
+  "web": null,
+  "contact_src": null,
+  "status": null,
+  "slots": null,
+  "vp": [
+   {
+    "pct": 98.98,
+    "code": "DDB",
+    "game": "Double Double Bonus",
+    "dens": [
+     "25¢",
+     "50¢",
+     "$1",
+     "$2",
+     "$5",
+     "$10"
+    ],
+    "prog": false
+   },
+   {
+    "pct": 98.91,
+    "code": "DW44",
+    "game": "Deuces Wild 25/15/9/4/4/3 (\"Illinois/LV Airport\")",
+    "dens": [
+     "25¢",
+     "50¢",
+     "$1",
+     "$2",
+     "$5",
+     "$10"
+    ],
+    "prog": false
+   },
+   {
+    "pct": 98.48,
+    "code": "BP",
+    "game": "Bonus Poker",
+    "dens": [
+     "50¢",
+     "$1"
+    ],
+    "prog": false
+   },
+   {
+    "pct": 98.45,
+    "code": "JoB",
+    "game": "Jacks or Better",
+    "dens": [
+     "50¢",
+     "$1"
+    ],
+    "prog": false
+   }
+  ],
+  "vp_src": "https://www.vpfree2.com/casino/circus-circus-reno",
+  "vp_present": true,
+  "club": {
+   "t": "Caesars Rewards (not the Las Vegas \"Circus Players Club\") per visitor guide; 200 reward credits = $1 free play (Caesars Rewards Center)",
+   "s": "https://usacasinoguy.com/states/nevada/casinos/reno/circus-circus-reno/",
+   "d": "2026-12-02"
+  },
+  "newmem": {
+   "t": "No Reno-specific new-member free play found. Caesars Rewards sign-up starts at Gold tier; ask the Caesars Rewards desk",
+   "s": "https://www.casinos.com/guides/caesars-rewards-complete-guide",
+   "d": "2026-12-02"
+  },
+  "newmem_has": false,
+  "newmem_max": 0,
+  "promos": [],
+  "tourn": false,
+  "tourn_note": null,
+  "app": {
+   "t": "Caesars Rewards app (mobile-exclusive offers). No Reno app bonus found.",
+   "s": "https://www.caesars.com/myrewards/earn-and-redeem",
+   "d": "2026-12-02"
+  },
+  "app_has": true,
+  "host": null,
+  "mailers": null,
+  "mhb": [],
+  "mhb_level": null,
+  "bj": {
+   "t": "Chart: 1-, 2-, 6-deck 3:2 H17 with 6-7-8/7-7-7 bonus (older chart; table games were closed at one point in 2020)",
+   "s": "https://easymoneyblackjack.com/reno-nv-blackjack-rules-conditions/",
+   "d": "chart header 2026; comments date 2013-2020"
+  },
+  "bj_level": 4,
+  "club_pub": true,
+  "dec_promo": false,
+  "newmem_chance": false,
+  "apnotes": [
+   {
+    "t": "vpFREE2 reports best video poker here: 98.98% Double Double Bonus (25¢, 50¢, $1, $2, $5, $10). Reported by players; undated per entry.",
+    "s": "https://www.vpfree2.com/casino/circus-circus-reno",
+    "d": "2026-12-02"
+   }
+  ]
+ },
+ {
+  "id": "jresort",
+  "name": "J Resort (former Sands Regency)",
+  "city": "Reno",
+  "area": "Reno",
+  "addr": "345 N Arlington Ave, Reno, NV 89501",
+  "addr_src": "https://www.jresortreno.com/resort/",
+  "lat": 39.5282504,
+  "lon": -119.8192714,
+  "geo": "address-level (OSM Nominatim)",
+  "phone": "775-348-2200",
+  "web": "https://www.jresortreno.com",
+  "contact_src": "https://www.jresortreno.com/resort/",
+  "status": {
+   "t": "Operating; Phase One redevelopment completed May 2026",
+   "s": "https://www.jresortreno.com/wp-content/uploads/2026/05/JEI-PR-PSR-Phase1Event-2026.pdf",
+   "d": "2026-05-18"
+  },
+  "slots": null,
+  "vp": [
+   {
+    "pct": 99.17,
+    "code": "BP",
+    "game": "Bonus Poker",
+    "dens": [
+     "$2",
+     "$5"
+    ],
+    "prog": false
+   },
+   {
+    "pct": 98.98,
+    "code": "DDB",
+    "game": "Double Double Bonus",
+    "dens": [
+     "$1",
+     "$2",
+     "$5"
+    ],
+    "prog": false
+   },
+   {
+    "pct": 98.88,
+    "code": "JoB",
+    "game": "Jacks or Better",
+    "dens": [
+     "$1"
+    ],
+    "prog": false
+   },
+   {
+    "pct": 98.63,
+    "code": "JoB",
+    "game": "Jacks or Better",
+    "dens": [
+     "$1",
+     "$2"
+    ],
+    "prog": false
+   }
+  ],
+  "vp_src": "https://www.vpfree2.com/casino/j-resort",
+  "vp_present": true,
+  "club": null,
+  "newmem": null,
+  "newmem_has": false,
+  "newmem_max": 0,
+  "promos": [],
+  "tourn": false,
+  "tourn_note": null,
+  "app": null,
+  "app_has": false,
+  "host": null,
+  "mailers": null,
+  "mhb": [],
+  "mhb_level": null,
+  "bj": {
+   "t": "5 recorded games, 1/2/6-deck, 3:2 and 6:5, H17, $5-$15 min (records updated 25 Nov 2026); 1-deck 6:5 is hand-shuffled",
+   "s": "https://blackjack.tools/casino/j-resort-reno-292",
+   "d": "2026-11-25"
+  },
+  "bj_level": 10,
+  "club_pub": false,
+  "dec_promo": false,
+  "newmem_chance": false,
+  "apnotes": [
+   {
+    "t": "vpFREE2 reports best video poker here: 99.17% Bonus Poker ($2, $5). Reported by players; undated per entry.",
+    "s": "https://www.vpfree2.com/casino/j-resort",
+    "d": "2026-12-02"
+   }
+  ]
+ },
+ {
+  "id": "gdwreno",
+  "name": "Gold Dust West Reno",
+  "city": "Reno",
+  "area": "Reno",
+  "addr": "444 Vine St, Reno, NV 89503",
+  "addr_src": "https://www.williamhill.us/where-to-register-your-william-hill-us-mobile-application/",
+  "lat": 39.5289126,
+  "lon": -119.8246758,
+  "geo": "address-level (OSM Nominatim)",
+  "phone": null,
+  "web": "https://jacobsentertainmentinc.com/jei-casinos/gold-dust-west-casinos/",
+  "contact_src": "https://jacobsentertainmentinc.com/jei-casinos/gold-dust-west-casinos/",
+  "status": null,
+  "slots": null,
+  "vp": [
+   {
+    "pct": 99.17,
+    "code": "BP",
+    "game": "Bonus Poker",
+    "dens": [
+     "$1"
+    ],
+    "prog": false
+   },
+   {
+    "pct": 98.91,
+    "code": "DW44",
+    "game": "Deuces Wild 25/15/9/4/4/3 (\"Illinois/LV Airport\")",
+    "dens": [
+     "1¢",
+     "2¢",
+     "5¢",
+     "10¢",
+     "25¢",
+     "50¢",
+     "$1",
+     "$2",
+     "$5"
+    ],
+    "prog": false
+   }
+  ],
+  "vp_src": "https://www.vpfree2.com/casino/gold-dust-west-reno",
+  "vp_present": true,
+  "club": null,
+  "newmem": null,
+  "newmem_has": false,
+  "newmem_max": 0,
+  "promos": [],
+  "tourn": false,
+  "tourn_note": null,
+  "app": null,
+  "app_has": false,
+  "host": null,
+  "mailers": null,
+  "mhb": [],
+  "mhb_level": null,
+  "bj": null,
+  "bj_level": 0,
+  "club_pub": false,
+  "dec_promo": false,
+  "newmem_chance": false,
+  "apnotes": [
+   {
+    "t": "vpFREE2 reports best video poker here: 99.17% Bonus Poker ($1). Reported by players; undated per entry.",
+    "s": "https://www.vpfree2.com/casino/gold-dust-west-reno",
+    "d": "2026-12-02"
+   }
+  ]
+ },
+ {
+  "id": "calneva",
+  "name": "Club Cal Neva",
+  "city": "Reno",
+  "area": "Reno",
+  "addr": "38 E 2nd St, Reno, NV 89501",
+  "addr_src": "https://www.williamhill.us/where-to-register-your-william-hill-us-mobile-application/",
+  "lat": 39.5267762,
+  "lon": -119.8125531,
+  "geo": "address-level (OSM Nominatim)",
+  "phone": "775-323-1046",
+  "web": "https://www.clubcalneva.com",
+  "contact_src": "https://www.casinosusa.com/venues/club-cal-neva",
+  "status": null,
+  "slots": null,
+  "vp": [
+   {
+    "pct": 99.54,
+    "code": "JoB",
+    "game": "Jacks or Better",
+    "dens": [
+     "50¢",
+     "$1",
+     "$5"
+    ],
+    "prog": false
+   },
+   {
+    "pct": 99.17,
+    "code": "BP",
+    "game": "Bonus Poker",
+    "dens": [
+     "$1"
+    ],
+    "prog": true
+   },
+   {
+    "pct": 99.11,
+    "code": "DB",
+    "game": "Double Bonus",
+    "dens": [
+     "50¢",
+     "$1",
+     "$5"
+    ],
+    "prog": false
+   },
+   {
+    "pct": 98.91,
+    "code": "DW44",
+    "game": "Deuces Wild 25/15/9/4/4/3 (\"Illinois/LV Airport\")",
+    "dens": [
+     "50¢",
+     "$1"
+    ],
+    "prog": false
+   }
+  ],
+  "vp_src": "https://www.vpfree2.com/casino/club-cal-neva",
+  "vp_present": true,
+  "club": {
+   "t": "Best Bet Club (per casino directory; terms not verified)",
+   "s": "https://www.casinosusa.com/venues/club-cal-neva",
+   "d": "2026-12-02"
+  },
+  "newmem": null,
+  "newmem_has": false,
+  "newmem_max": 0,
+  "promos": [],
+  "tourn": false,
+  "tourn_note": null,
+  "app": null,
+  "app_has": false,
+  "host": null,
+  "mailers": null,
+  "mhb": [],
+  "mhb_level": null,
+  "bj": {
+   "t": "Chart: 1-deck 3:2 (double 10+) and 1-deck 6:5, 2-deck 3:2; all H17 (older chart)",
+   "s": "https://easymoneyblackjack.com/reno-nv-blackjack-rules-conditions/",
+   "d": "chart header 2026; comments date 2013-2020"
+  },
+  "bj_level": 7,
+  "club_pub": false,
+  "dec_promo": false,
+  "newmem_chance": false,
+  "apnotes": [
+   {
+    "t": "vpFREE2 reports best video poker here: 99.54% Jacks or Better (50¢, $1, $5). Reported by players; undated per entry.",
+    "s": "https://www.vpfree2.com/casino/club-cal-neva",
+    "d": "2026-12-02"
+   }
+  ]
+ },
+ {
+  "id": "siris",
+  "name": "Siri's Casino",
+  "city": "Reno",
+  "area": "Reno",
+  "addr": "241 N Virginia St, Reno, NV 89501",
+  "addr_src": "https://www.williamhill.us/where-to-register-your-william-hill-us-mobile-application/",
+  "lat": 39.5277352,
+  "lon": -119.813697,
+  "geo": "address-level (OSM Nominatim)",
+  "phone": "775-432-2867",
+  "web": null,
+  "contact_src": "https://www.bestofsierranevada.com/listing/video-poker",
+  "status": null,
+  "slots": null,
+  "vp": [
+   {
+    "pct": 99.54,
+    "code": "JoB",
+    "game": "Jacks or Better",
+    "dens": [
+     "50¢",
+     "$1"
+    ],
+    "prog": false
+   },
+   {
+    "pct": 99.17,
+    "code": "BP",
+    "game": "Bonus Poker",
+    "dens": [
+     "$1"
+    ],
+    "prog": false
+   },
+   {
+    "pct": 99.11,
+    "code": "DB",
+    "game": "Double Bonus",
+    "dens": [
+     "50¢",
+     "$1"
+    ],
+    "prog": false
+   },
+   {
+    "pct": 98.91,
+    "code": "DW44",
+    "game": "Deuces Wild 25/15/9/4/4/3 (\"Illinois/LV Airport\")",
+    "dens": [
+     "50¢",
+     "$1"
+    ],
+    "prog": false
+   }
+  ],
+  "vp_src": "https://www.vpfree2.com/casino/siris-casino",
+  "vp_present": true,
+  "club": null,
+  "newmem": null,
+  "newmem_has": false,
+  "newmem_max": 0,
+  "promos": [],
+  "tourn": false,
+  "tourn_note": null,
+  "app": null,
+  "app_has": false,
+  "host": null,
+  "mailers": null,
+  "mhb": [],
+  "mhb_level": null,
+  "bj": null,
+  "bj_level": 0,
+  "club_pub": false,
+  "dec_promo": false,
+  "newmem_chance": false,
+  "apnotes": [
+   {
+    "t": "vpFREE2 reports best video poker here: 99.54% Jacks or Better (50¢, $1). Reported by players; undated per entry.",
+    "s": "https://www.vpfree2.com/casino/siris-casino",
+    "d": "2026-12-02"
+   }
+  ]
+ },
+ {
+  "id": "diamonds",
+  "name": "Diamond's Casino",
+  "city": "Reno",
+  "area": "Reno",
+  "addr": "1010 E 6th St, Reno, NV 89512",
+  "addr_src": "https://www.williamhill.us/where-to-register-your-william-hill-us-mobile-application/",
+  "lat": 39.534616,
+  "lon": -119.799327,
+  "geo": "address-level (OSM Nominatim)",
+  "phone": null,
+  "web": null,
+  "contact_src": null,
+  "status": null,
+  "slots": null,
+  "vp": [],
+  "vp_src": null,
+  "vp_present": false,
+  "club": null,
+  "newmem": null,
+  "newmem_has": false,
+  "newmem_max": 0,
+  "promos": [],
+  "tourn": false,
+  "tourn_note": null,
+  "app": null,
+  "app_has": false,
+  "host": null,
+  "mailers": null,
+  "mhb": [],
+  "mhb_level": null,
+  "bj": {
+   "t": "Chart: 1-deck 3:2 H17 (double 10+); player pushes dealer blackjack with any 21 (older chart)",
+   "s": "https://easymoneyblackjack.com/reno-nv-blackjack-rules-conditions/",
+   "d": "chart header 2026; comments date 2013-2020"
+  },
+  "bj_level": 7,
+  "club_pub": false,
+  "dec_promo": false,
+  "newmem_chance": false,
+  "apnotes": []
+ },
+ {
+  "id": "bonanza",
+  "name": "Bonanza Casino",
+  "city": "Reno",
+  "area": "Reno",
+  "addr": "4720 N Virginia St, Reno, NV 89506",
+  "addr_src": "https://www.williamhill.us/where-to-register-your-william-hill-us-mobile-application/",
+  "lat": 39.5710874,
+  "lon": -119.8254922,
+  "geo": "address-level (OSM Nominatim)",
+  "phone": null,
+  "web": "https://www.bonanzacasino.com",
+  "contact_src": "https://www.bonanzacasino.com/players-club/",
+  "status": {
+   "t": "Website live; page copyright 2025",
+   "s": "https://www.bonanzacasino.com/players-club/",
+   "d": "2026-12-02"
+  },
+  "slots": null,
+  "vp": [
+   {
+    "pct": 98.98,
+    "code": "DDB",
+    "game": "Double Double Bonus",
+    "dens": [
+     "5¢",
+     "10¢",
+     "25¢",
+     "50¢",
+     "$1",
+     "$2",
+     "$5"
+    ],
+    "prog": false
+   }
+  ],
+  "vp_src": "https://www.vpfree2.com/casino/bonanza-casino",
+  "vp_present": true,
+  "club": {
+   "t": "\"Fort Reno\" players club (merit points -> free meals, merchandise, free slot play)",
+   "s": "https://www.bonanzacasino.com/players-club/",
+   "d": "2026-12-02"
+  },
+  "newmem": {
+   "t": "Earn 250 pts on first day = $5 free slot play; 500 pts = Fort Reno apparel; 1,000 pts = $5 free play (+$5 per extra 500 up to 2,000 pts); 2,000 pts = $20 food comp. ($5 free play sent by email; free daily entry into monthly $1,000 free-play slot tournament)",
+   "s": "https://www.bonanzacasino.com/players-club/",
+   "d": "2026-12-02"
+  },
+  "newmem_has": true,
+  "newmem_max": 15,
+  "promos": [
+   {
+    "t": "Free daily entry into monthly $1,000 free-play slot tournament (Fort Reno members)",
+    "s": "https://www.bonanzacasino.com/players-club/",
+    "d": "2026-12-02"
+   }
+  ],
+  "tourn": true,
+  "tourn_note": null,
+  "app": null,
+  "app_has": false,
+  "host": null,
+  "mailers": null,
+  "mhb": [],
+  "mhb_level": null,
+  "bj": null,
+  "bj_level": 0,
+  "club_pub": false,
+  "dec_promo": true,
+  "newmem_chance": false,
+  "apnotes": [
+   {
+    "t": "vpFREE2 reports best video poker here: 98.98% Double Double Bonus (5¢, 10¢, 25¢, 50¢, $1, $2). Reported by players; undated per entry.",
+    "s": "https://www.vpfree2.com/casino/bonanza-casino",
+    "d": "2026-12-02"
+   }
+  ]
+ },
+ {
+  "id": "bordertown",
+  "name": "Bordertown Casino & RV Resort",
+  "city": "Reno",
+  "area": "Reno",
+  "addr": "19575 US-395, Reno, NV 89508",
+  "addr_src": "https://www.williamhill.us/where-to-register-your-william-hill-us-mobile-application/",
+  "lat": 39.648403,
+  "lon": -119.9732726,
+  "geo": "street-level approximation (OSM Nominatim)",
+  "phone": null,
+  "web": null,
+  "contact_src": null,
+  "status": null,
+  "slots": null,
+  "vp": [],
+  "vp_src": null,
+  "vp_present": false,
+  "club": null,
+  "newmem": null,
+  "newmem_has": false,
+  "newmem_max": 0,
+  "promos": [],
+  "tourn": false,
+  "tourn_note": null,
+  "app": null,
+  "app_has": false,
+  "host": null,
+  "mailers": null,
+  "mhb": [],
+  "mhb_level": null,
+  "bj": null,
+  "bj_level": 0,
+  "club_pub": false,
+  "dec_promo": false,
+  "newmem_chance": false,
+  "apnotes": []
+ },
+ {
+  "id": "tamarack",
+  "name": "Tamarack Junction",
+  "city": "Reno",
+  "area": "Reno",
+  "addr": "13101 S Virginia St, Reno, NV 89511",
+  "addr_src": "https://www.williamhill.us/where-to-register-your-william-hill-us-mobile-application/",
+  "lat": 39.41499,
+  "lon": -119.7554684,
+  "geo": "address-level (OSM Nominatim)",
+  "phone": "(775) 852-3600",
+  "web": "https://www.tamarackcasino.com",
+  "contact_src": "https://www.tamarackcasino.com/tamarack-rewards",
+  "status": {
+   "t": "Operating; Dec 2026 promotions posted",
+   "s": "https://www.tamarackcasino.com/casino-promotions",
+   "d": "2026-12-02"
+  },
+  "slots": {
+   "t": "\"over 500\" slot machines and video poker",
+   "s": "https://www.tamarackcasino.com/tamarack-rewards",
+   "d": "2026-12-02"
+  },
+  "vp": [
+   {
+    "pct": 99.73,
+    "code": "DW44",
+    "game": "Deuces Wild 25/16/10/4/4/3 (\"Not-So-Ugly Ducks\")",
+    "dens": [
+     "25¢",
+     "50¢",
+     "$1",
+     "$2",
+     "$5"
+    ],
+    "prog": false
+   },
+   {
+    "pct": 99.69,
+    "code": "SDB",
+    "game": "Super Double Bonus",
+    "dens": [
+     "25¢"
+    ],
+    "prog": false
+   },
+   {
+    "pct": 99.64,
+    "code": "Bdlx",
+    "game": "Bonus Poker Deluxe",
+    "dens": [
+     "25¢",
+     "50¢",
+     "$1",
+     "$2",
+     "$5"
+    ],
+    "prog": false
+   },
+   {
+    "pct": 99.54,
+    "code": "JoB",
+    "game": "Jacks or Better",
+    "dens": [
+     "25¢",
+     "50¢",
+     "$1",
+     "$2",
+     "$5"
+    ],
+    "prog": false
+   },
+   {
+    "pct": 99.0,
+    "code": "BSP-JOB",
+    "game": "Bonus Spin Poker JoB",
+    "dens": [
+     "25¢",
+     "50¢",
+     "$1"
+    ],
+    "prog": false
+   },
+   {
+    "pct": 98.99,
+    "code": "BSP-DW",
+    "game": "Bonus Spin Poker DW",
+    "dens": [
+     "25¢",
+     "50¢",
+     "$1"
+    ],
+    "prog": false
+   },
+   {
+    "pct": 98.98,
+    "code": "DDB",
+    "game": "Double Double Bonus",
+    "dens": [
+     "25¢"
+    ],
+    "prog": true
+   }
+  ],
+  "vp_src": "https://www.vpfree2.com/casino/tamarack-junction",
+  "vp_present": true,
+  "club": {
+   "t": "Tamarack Rewards: points redeemable for free slot play or food; monthly mailers for free play, food offers, event invitations.",
+   "s": "https://www.tamarackcasino.com/tamarack-rewards",
+   "d": "2026-12-02"
+  },
+  "newmem": null,
+  "newmem_has": false,
+  "newmem_max": 0,
+  "promos": [
+   {
+    "t": "Thu Dec 3-24 & Sat Dec 5-19 drawings ($1,000/$5,000 cash finales; 1 entry per 5 base pts since Sep 27); Dec 26 Grand Finale up to $10,000 cash (1 entry per 500 base pts Dec 1-26); Fri & Sun 5X points on video reels (no activation); Spin & Win 3X-10X points; earn 500 base pts Sat Dec 5/19 -> next-day kiosk chance at up to $500 free play; Dec 31 3 x $2,027 cash",
+    "s": "https://www.tamarackcasino.com/casino-promotions",
+    "d": "2026-12-02"
+   }
+  ],
+  "tourn": false,
+  "tourn_note": null,
+  "app": null,
+  "app_has": false,
+  "host": null,
+  "mailers": {
+   "t": "Monthly mailers for free play, food offers, event invitations",
+   "s": "https://www.tamarackcasino.com/tamarack-rewards",
+   "d": "2026-12-02"
+  },
+  "mhb": [],
+  "mhb_level": null,
+  "bj": null,
+  "bj_level": 0,
+  "club_pub": false,
+  "dec_promo": true,
+  "newmem_chance": false,
+  "apnotes": [
+   {
+    "t": "vpFREE2 reports best video poker here: 99.73% Deuces Wild 25/16/10/4/4/3 (\"Not-So-Ugly Ducks\") (25¢, 50¢, $1, $2, $5). Reported by players; undated per entry.",
+    "s": "https://www.vpfree2.com/casino/tamarack-junction",
+    "d": "2026-12-02"
+   }
+  ]
+ },
+ {
+  "id": "hobeys",
+  "name": "Hobey's Casino",
+  "city": "Sun Valley (Reno)",
+  "area": "Reno",
+  "addr": "5195 Sun Valley Blvd, Sun Valley, NV 89433",
+  "addr_src": "https://www.williamhill.us/where-to-register-your-william-hill-us-mobile-application/",
+  "lat": 39.5813951,
+  "lon": -119.7811619,
+  "geo": "address-level (OSM Nominatim)",
+  "phone": null,
+  "web": "https://www.hobeys.com",
+  "contact_src": "https://www.williamhill.us/where-to-register-your-william-hill-us-mobile-application/",
+  "status": null,
+  "slots": null,
+  "vp": [],
+  "vp_src": null,
+  "vp_present": false,
+  "club": null,
+  "newmem": null,
+  "newmem_has": false,
+  "newmem_max": 0,
+  "promos": [],
+  "tourn": false,
+  "tourn_note": null,
+  "app": null,
+  "app_has": false,
+  "host": null,
+  "mailers": null,
+  "mhb": [],
+  "mhb_level": null,
+  "bj": null,
+  "bj_level": 0,
+  "club_pub": false,
+  "dec_promo": false,
+  "newmem_chance": false,
+  "apnotes": []
+ },
+ {
+  "id": "boomtown",
+  "name": "Boomtown Casino Resort",
+  "city": "Verdi",
+  "area": "Verdi",
+  "addr": "2100 Garson Rd, Verdi, NV 89439",
+  "addr_src": "https://www.williamhill.us/where-to-register-your-william-hill-us-mobile-application/",
+  "lat": 39.5143308,
+  "lon": -119.9629554,
+  "geo": "address-level (OSM Nominatim)",
+  "phone": null,
+  "web": "https://www.boomtownreno.com",
+  "contact_src": "https://www.boomtownreno.com/players-club",
+  "status": {
+   "t": "Operating (Oct 2026 update)",
+   "s": "https://www.realmoneyaction.com/washoe-county/",
+   "d": "2026-10"
+  },
+  "slots": {
+   "t": "541 combined slot/video poker/keno machines, pennies to $25 (Oct 2026 update; figures written 2021)",
+   "s": "https://www.realmoneyaction.com/washoe-county/",
+   "d": "2026-10"
+  },
+  "vp": [
+   {
+    "pct": 98.91,
+    "code": "DW44",
+    "game": "Deuces Wild 25/15/9/4/4/3 (\"Illinois/LV Airport\")",
+    "dens": [
+     "50¢",
+     "$1",
+     "$2"
+    ],
+    "prog": false
+   },
+   {
+    "pct": 98.8,
+    "code": "BDW",
+    "game": "Bonus Deuces Wild",
+    "dens": [
+     "50¢",
+     "$1",
+     "$2"
+    ],
+    "prog": false
+   },
+   {
+    "pct": 98.78,
+    "code": "A2BP",
+    "game": "Aces to Bonus Poker (vpFREE2 code A2BP)",
+    "dens": [
+     "50¢",
+     "$1",
+     "$2"
+    ],
+    "prog": false
+   },
+   {
+    "pct": 98.69,
+    "code": "SDB",
+    "game": "Super Double Bonus",
+    "dens": [
+     "50¢",
+     "$1",
+     "$2"
+    ],
+    "prog": false
+   },
+   {
+    "pct": 98.49,
+    "code": "Bdlx",
+    "game": "Bonus Poker Deluxe",
+    "dens": [
+     "50¢",
+     "$1",
+     "$2"
+    ],
+    "prog": false
+   },
+   {
+    "pct": 98.39,
+    "code": "JoB",
+    "game": "Jacks or Better",
+    "dens": [
+     "25¢",
+     "50¢",
+     "$1",
+     "$2"
+    ],
+    "prog": false
+   },
+   {
+    "pct": 98.1,
+    "code": "BJB",
+    "game": "Black Jack Bonus",
+    "dens": [
+     "50¢",
+     "$1",
+     "$2"
+    ],
+    "prog": false
+   }
+  ],
+  "vp_src": "https://www.vpfree2.com/casino/boomtown-reno",
+  "vp_present": true,
+  "club": {
+   "t": "Boomtown Players Club (shared with Verdi Grillhouse & Casino). Tiers by annual points; keep tier the following year; points -> free play at any slot (PIN download); points/comps expire after 90 days of inactivity.",
+   "s": "https://www.boomtownreno.com/players-club",
+   "d": "2026-12-02"
+  },
+  "newmem": {
+   "t": "Players Club page: new card sign-ups eligible for a Scratch & Win kiosk promotion; promotions page: \"join for free and get a chance to win up to $1,000 in free play\" (terms not published on page)",
+   "s": "https://www.boomtownreno.com/players-club",
+   "d": "2026-12-02"
+  },
+  "newmem_has": true,
+  "newmem_max": 1000,
+  "promos": [
+   {
+    "t": "Free bingo Wednesdays; Swipe & Win drawings Sat & Sun; Fridays 4-7pm free-entry event (wildcard 8pm); kiosk multiplier \"up to 100X\" on points; Dec 31 & Jan 1 event (details not on page)",
+    "s": "https://www.boomtownreno.com/promotions",
+    "d": "2026-12-02"
+   }
+  ],
+  "tourn": false,
+  "tourn_note": null,
+  "app": null,
+  "app_has": false,
+  "host": null,
+  "mailers": {
+   "t": "Exclusive monthly coupons by mail/email (keep contact info current)",
+   "s": "https://www.boomtownreno.com/players-club",
+   "d": "2026-12-02"
+  },
+  "mhb": [],
+  "mhb_level": null,
+  "bj": {
+   "t": "Chart: 1-deck and 6-deck 3:2 H17; Lucky Ladies side bet (older chart)",
+   "s": "https://easymoneyblackjack.com/reno-nv-blackjack-rules-conditions/",
+   "d": "chart header 2026; comments date 2013-2020"
+  },
+  "bj_level": 7,
+  "club_pub": false,
+  "dec_promo": true,
+  "newmem_chance": true,
+  "apnotes": [
+   {
+    "t": "vpFREE2 reports best video poker here: 98.91% Deuces Wild 25/15/9/4/4/3 (\"Illinois/LV Airport\") (50¢, $1, $2). Reported by players; undated per entry.",
+    "s": "https://www.vpfree2.com/casino/boomtown-reno",
+    "d": "2026-12-02"
+   },
+   {
+    "t": "Club rules: members may be disqualified from point multipliers or get a reduced multiplier \"for any reason, including suspicion of advantage play\".",
+    "s": "https://www.boomtownreno.com/players-club",
+    "d": "2026-12-02"
+   }
+  ]
+ },
+ {
+  "id": "goldranch",
+  "name": "Gold Ranch Casino & RV Resort",
+  "city": "Verdi",
+  "area": "Verdi",
+  "addr": "350 Gold Ranch Rd, Verdi, NV 89439",
+  "addr_src": "https://www.williamhill.us/where-to-register-your-william-hill-us-mobile-application/",
+  "lat": 39.5023593,
+  "lon": -120.0000468,
+  "geo": "address-level (OSM Nominatim)",
+  "phone": null,
+  "web": null,
+  "contact_src": null,
+  "status": {
+   "t": "Operating (Oct 2026 update)",
+   "s": "https://www.realmoneyaction.com/washoe-county/",
+   "d": "2026-10"
+  },
+  "slots": {
+   "t": "250+ combined slot/VP/keno machines",
+   "s": "https://www.realmoneyaction.com/washoe-county/",
+   "d": "2026-10"
+  },
+  "vp": [],
+  "vp_src": null,
+  "vp_present": false,
+  "club": null,
+  "newmem": null,
+  "newmem_has": false,
+  "newmem_max": 0,
+  "promos": [],
+  "tourn": false,
+  "tourn_note": null,
+  "app": null,
+  "app_has": false,
+  "host": null,
+  "mailers": null,
+  "mhb": [],
+  "mhb_level": null,
+  "bj": null,
+  "bj_level": 0,
+  "club_pub": false,
+  "dec_promo": false,
+  "newmem_chance": false,
+  "apnotes": []
+ },
+ {
+  "id": "nugget",
+  "name": "Nugget Casino Resort",
+  "city": "Sparks",
+  "area": "Sparks",
+  "addr": "1100 Nugget Ave, Sparks, NV 89431",
+  "addr_src": "https://www.williamhill.us/where-to-register-your-william-hill-us-mobile-application/",
+  "lat": 39.533303,
+  "lon": -119.757562,
+  "geo": "address-level (OSM Nominatim)",
+  "phone": "775-356-3300 (info 888-868-4438)",
+  "web": "https://www.nuggetcasinoresort.com",
+  "contact_src": "https://chipy.com/casinos/local/united-states/nevada/sparks",
+  "status": {
+   "t": "Operating; Nov 2026 promotion rules posted",
+   "s": "https://www.cnty.com/fileadmin/content/Nugget/Casino/Rules/2026/November/11.26_Thursday_Slot_Tournament_Rules.docx.pdf",
+   "d": "2026-11"
+  },
+  "slots": null,
+  "vp": [
+   {
+    "pct": 99.54,
+    "code": "JoB",
+    "game": "Jacks or Better",
+    "dens": [
+     "25¢",
+     "50¢"
+    ],
+    "prog": false
+   },
+   {
+    "pct": 98.98,
+    "code": "DDB",
+    "game": "Double Double Bonus",
+    "dens": [
+     "50¢",
+     "$1",
+     "$2",
+     "$5",
+     "$10"
+    ],
+    "prog": false
+   },
+   {
+    "pct": 98.91,
+    "code": "DW44",
+    "game": "Deuces Wild 25/15/9/4/4/3 (\"Illinois/LV Airport\")",
+    "dens": [
+     "50¢",
+     "$1",
+     "$2",
+     "$5",
+     "$10"
+    ],
+    "prog": false
+   },
+   {
+    "pct": 98.88,
+    "code": "JoB",
+    "game": "Jacks or Better",
+    "dens": [
+     "25¢",
+     "$1",
+     "$2",
+     "$5"
+    ],
+    "prog": false
+   },
+   {
+    "pct": 98.45,
+    "code": "JoB",
+    "game": "Jacks or Better",
+    "dens": [
+     "$1",
+     "$2"
+    ],
+    "prog": false
+   },
+   {
+    "pct": 98.39,
+    "code": "JoB",
+    "game": "Jacks or Better",
+    "dens": [
+     "25¢"
+    ],
+    "prog": false
+   }
+  ],
+  "vp_src": "https://www.vpfree2.com/casino/nugget-casino-resort",
+  "vp_present": true,
+  "club": {
+   "t": "Winners' Zone / Nugget Advantage Rewards. 100 points = $1. Tiers by annual tier credits (Apr 1-Mar 31): 0-249, 250-4,999, 5,000-39,999, 40,000+. Points redeemable 24/7 for free play & chips; points expire 1 yr after last gaming date; free play from brochure expires 24h after activation.",
+   "s": "https://www.cnty.com/fileadmin/content/Nugget/Winners-Zone/player-s-club_cms-document.pdf",
+   "d": "2022-09 brochure; rules 2026"
+  },
+  "newmem": {
+   "t": "Up to $500 in free play OR gaming chips, based on level of play in first 24h of signing up; guest gaming LOSS must be at least $50; activate at promotion kiosk; prizes expire 7 days after activation",
+   "s": "https://www.cnty.com/fileadmin/content/Nugget/Casino/Rules/2026/New_Member_Winners%E2%80%99_Zone_Win_up_to__500__Rules.pdf",
+   "d": "2026-12-02"
+  },
+  "newmem_has": true,
+  "newmem_max": 500,
+  "promos": [
+   {
+    "t": "Weekly Thursday Slot Tournament: first entry free for Winners' Zone members, bonus entries per 50 same-day gaming points (max 5), $3,000 free-play prize pool, registration 1-7pm (rules document is the November 2026 version; Dec schedule unverified)",
+    "s": "https://www.cnty.com/fileadmin/content/Nugget/Casino/Rules/2026/November/11.26_Thursday_Slot_Tournament_Rules.docx.pdf",
+    "d": "2026-11"
+   },
+   {
+    "t": "Oct 2026 only: $100 Match Play every Sun/Thu for existing members (min $50 loss) - no December equivalent found",
+    "s": "https://www.cnty.com/fileadmin/content/Nugget/Casino/Rules/2026/September/9.26__100_Match_Play_Promotion__Rules_Updated__1_.pdf",
+    "d": "2026-10"
+   }
+  ],
+  "tourn": true,
+  "tourn_note": null,
+  "app": null,
+  "app_has": false,
+  "host": {
+   "t": "Brochure lists \"Self-Comp Availability\" and \"Room, Food and Beverage Complimentaries\" by tier; host threshold not published",
+   "s": "https://www.cnty.com/fileadmin/content/Nugget/Winners-Zone/player-s-club_cms-document.pdf",
+   "d": "2026-12-02"
+  },
+  "mailers": {
+   "t": "Direct mail and exclusive email offers are tier benefits (membership requires unique email)",
+   "s": "https://www.cnty.com/fileadmin/content/Nugget/Winners-Zone/player-s-club_cms-document.pdf",
+   "d": "2022-09"
+  },
+  "mhb": [],
+  "mhb_level": null,
+  "bj": {
+   "t": "Chart: 1-deck 3:2 (double 10+ only per later comment), 2-deck 3:2, 6-deck 3:2 H17 DAS (older chart)",
+   "s": "https://easymoneyblackjack.com/reno-nv-blackjack-rules-conditions/",
+   "d": "chart header 2026; comments date 2013-2020"
+  },
+  "bj_level": 7,
+  "club_pub": true,
+  "dec_promo": true,
+  "newmem_chance": false,
+  "apnotes": [
+   {
+    "t": "vpFREE2 reports best video poker here: 99.54% Jacks or Better (25¢, 50¢). Reported by players; undated per entry.",
+    "s": "https://www.vpfree2.com/casino/nugget-casino-resort",
+    "d": "2026-12-02"
+   },
+   {
+    "t": "New-member offer is conditional on a $50 minimum loss; chips alternative available; Match Play promo for existing members ran Oct 2026 only.",
+    "s": "https://www.cnty.com/fileadmin/content/Nugget/Casino/Rules/2026/New_Member_Winners%E2%80%99_Zone_Win_up_to__500__Rules.pdf",
+    "d": "2026-12-02"
+   }
+  ]
+ },
+ {
+  "id": "railcity",
+  "name": "Rail City Casino",
+  "city": "Sparks",
+  "area": "Sparks",
+  "addr": "2121 Victorian Ave, Sparks, NV 89431",
+  "addr_src": "https://www.williamhill.us/where-to-register-your-william-hill-us-mobile-application/",
+  "lat": 39.5351826,
+  "lon": -119.7718083,
+  "geo": "address-level (OSM Nominatim)",
+  "phone": "(775) 359-9440",
+  "web": "https://www.railcity.com",
+  "contact_src": "https://exa.ai/library/places?ids=yqds6g7p0jl%2Ctg00cvb2vp3%2C1tb0jnxrh4l%2Cr2hn8821tpy%2Cshm04zhnsyc%2C5f6mqtjmlxg%2Ccl5qt0kqzw5%2Cfmxtrpgp114%2Crbgnmmsl4kk%2Crhhjt5gytr0",
+  "status": {
+   "t": "Listed open 24h (Google-derived listing)",
+   "s": "https://exa.ai/library/places?ids=yqds6g7p0jl%2Ctg00cvb2vp3%2C1tb0jnxrh4l%2Cr2hn8821tpy%2Cshm04zhnsyc%2C5f6mqtjmlxg%2Ccl5qt0kqzw5%2Cfmxtrpgp114%2Crbgnmmsl4kk%2Crhhjt5gytr0",
+   "d": "2026-12-02"
+  },
+  "slots": {
+   "t": "\"900+ video slot machines & table games\" (Google-derived listing)",
+   "s": "https://exa.ai/library/places?ids=yqds6g7p0jl%2Ctg00cvb2vp3%2C1tb0jnxrh4l%2Cr2hn8821tpy%2Cshm04zhnsyc%2C5f6mqtjmlxg%2Ccl5qt0kqzw5%2Cfmxtrpgp114%2Crbgnmmsl4kk%2Crhhjt5gytr0",
+   "d": "2026-12-02"
+  },
+  "vp": [
+   {
+    "pct": 98.01,
+    "code": "BP",
+    "game": "Bonus Poker",
+    "dens": [
+     "25¢",
+     "50¢",
+     "$1"
+    ],
+    "prog": false
+   }
+  ],
+  "vp_src": "https://www.vpfree2.com/casino/rail-city-casino",
+  "vp_present": true,
+  "club": null,
+  "newmem": null,
+  "newmem_has": false,
+  "newmem_max": 0,
+  "promos": [],
+  "tourn": false,
+  "tourn_note": null,
+  "app": null,
+  "app_has": false,
+  "host": null,
+  "mailers": null,
+  "mhb": [],
+  "mhb_level": null,
+  "bj": {
+   "t": "Chart: 1-deck 3:2 H17 (older chart; a 2020 comment says table games were removed - verify)",
+   "s": "https://easymoneyblackjack.com/reno-nv-blackjack-rules-conditions/",
+   "d": "chart header 2026; comments date 2013-2020"
+  },
+  "bj_level": 4,
+  "club_pub": false,
+  "dec_promo": false,
+  "newmem_chance": false,
+  "apnotes": [
+   {
+    "t": "vpFREE2 reports best video poker here: 98.01% Bonus Poker (25¢, 50¢, $1). Reported by players; undated per entry.",
+    "s": "https://www.vpfree2.com/casino/rail-city-casino",
+    "d": "2026-12-02"
+   }
+  ]
+ },
+ {
+  "id": "alamo",
+  "name": "Alamo Casino (Petro)",
+  "city": "Sparks",
+  "area": "Sparks",
+  "addr": "1950 E Greg St, Sparks, NV 89431",
+  "addr_src": "https://www.williamhill.us/where-to-register-your-william-hill-us-mobile-application/",
+  "lat": 39.5232774,
+  "lon": -119.7087385,
+  "geo": "address-level (OSM Nominatim)",
+  "phone": "775-355-8888",
+  "web": "https://www.thealamo.com",
+  "contact_src": "https://exa.ai/library/places?ids=yqds6g7p0jl%2Ctg00cvb2vp3%2C1tb0jnxrh4l%2Cr2hn8821tpy%2Cshm04zhnsyc%2C5f6mqtjmlxg%2Ccl5qt0kqzw5%2Cfmxtrpgp114%2Crbgnmmsl4kk%2Crhhjt5gytr0",
+  "status": {
+   "t": "Listed open 24h (Google-derived listing)",
+   "s": "https://exa.ai/library/places?ids=yqds6g7p0jl%2Ctg00cvb2vp3%2C1tb0jnxrh4l%2Cr2hn8821tpy%2Cshm04zhnsyc%2C5f6mqtjmlxg%2Ccl5qt0kqzw5%2Cfmxtrpgp114%2Crbgnmmsl4kk%2Crhhjt5gytr0",
+   "d": "2026-12-02"
+  },
+  "slots": null,
+  "vp": [],
+  "vp_src": null,
+  "vp_present": false,
+  "club": {
+   "t": "\"Revolution Players Club\" earning Alamo Bucks (per third-party directory; terms not verified)",
+   "s": "https://chipy.com/casinos/local/united-states/nevada/sparks",
+   "d": "2026-12-02"
+  },
+  "newmem": null,
+  "newmem_has": false,
+  "newmem_max": 0,
+  "promos": [],
+  "tourn": false,
+  "tourn_note": null,
+  "app": null,
+  "app_has": false,
+  "host": null,
+  "mailers": null,
+  "mhb": [],
+  "mhb_level": null,
+  "bj": {
+   "t": "1-deck, 3:2, dealer hits soft 17, limits $5-$100 (1 recorded game, 1 Sep 2025); chart also notes \"6-card hand always wins\"",
+   "s": "https://blackjack.tools/casino/alamo-sparks-294",
+   "d": "2025-09-01"
+  },
+  "bj_level": 10,
+  "club_pub": false,
+  "dec_promo": false,
+  "newmem_chance": false,
+  "apnotes": []
+ },
+ {
+  "id": "baldinis",
+  "name": "Baldini's Sports Casino",
+  "city": "Sparks",
+  "area": "Sparks",
+  "addr": "865 S Rock Blvd, Sparks, NV 89431",
+  "addr_src": "https://exa.ai/library/places?ids=yqds6g7p0jl%2Ctg00cvb2vp3%2C1tb0jnxrh4l%2Cr2hn8821tpy%2Cshm04zhnsyc%2C5f6mqtjmlxg%2Ccl5qt0kqzw5%2Cfmxtrpgp114%2Crbgnmmsl4kk%2Crhhjt5gytr0",
+  "lat": 39.5341259,
+  "lon": -119.7654321,
+  "geo": "street-level approximation (OSM Nominatim)",
+  "phone": "(775) 358-0116",
+  "web": "https://baldinis.com",
+  "contact_src": "https://baldinis.com/b-rewarded/",
+  "status": {
+   "t": "Operating; Dec 2026 promotions posted",
+   "s": "https://baldinis.com/rewards-promotions/",
+   "d": "2026-12-02"
+  },
+  "slots": {
+   "t": "500+ / \"over 520\" machines; 100% TITO; progressive slots and video poker; no table games",
+   "s": "https://baldinis.com/gaming/video-poker-slots/",
+   "d": "2026-12-02"
+  },
+  "vp": [
+   {
+    "pct": 98.85,
+    "code": "SA",
+    "game": "Super Aces",
+    "dens": [
+     "5¢",
+     "25¢"
+    ],
+    "prog": false
+   },
+   {
+    "pct": 98.4,
+    "code": "DDB",
+    "game": "Double Double Bonus",
+    "dens": [
+     "10¢",
+     "25¢",
+     "$1"
+    ],
+    "prog": false
+   },
+   {
+    "pct": 98.15,
+    "code": "TDB",
+    "game": "Triple Double Bonus",
+    "dens": [
+     "10¢",
+     "25¢"
+    ],
+    "prog": false
+   },
+   {
+    "pct": 98.01,
+    "code": "BP",
+    "game": "Bonus Poker",
+    "dens": [
+     "1¢",
+     "10¢",
+     "25¢",
+     "$1"
+    ],
+    "prog": false
+   }
+  ],
+  "vp_src": "https://www.vpfree2.com/casino/baldinis",
+  "vp_present": true,
+  "club": {
+   "t": "B Rewarded Players Club. Earn 3x points on video reels, 2x on video poker/keno ($1 = 1 pt on select VP). Weekly free play & comp offers based on tracked play.",
+   "s": "https://baldinis.com/b-rewarded/",
+   "d": "2026-12-02"
+  },
+  "newmem": {
+   "t": "New Players' Card sign-ups get $10 free play the day they sign up plus $10 each week for the next three weeks ($40 total)",
+   "s": "https://baldinis.com/rewards-promotions/get-paid-40-in-free-play/",
+   "d": "2026-12-02"
+  },
+  "newmem_has": true,
+  "newmem_max": 40,
+  "promos": [
+   {
+    "t": "December: $100,000 Home for the Holidays; Baldinko Match & Win (24 daily winners); weekly free shopping spree; Holly Days Free Play Frenzy; $11,000 Ultimate New Year's Eve; hot seats up to $200 free play every hour Tue/Thu 11am-6pm",
+    "s": "https://baldinis.com/rewards-promotions/",
+    "d": "2026-12-02"
+   },
+   {
+    "t": "\"More Points. More FREE PLAY in December\": play 25,000 points and get 25,000 bonus points (page also contains stale \"all October long\" text - verify)",
+    "s": "https://baldinis.com/rewards-promotions/",
+    "d": "2026-12-02"
+   }
+  ],
+  "tourn": false,
+  "tourn_note": null,
+  "app": null,
+  "app_has": false,
+  "host": null,
+  "mailers": {
+   "t": "Weekly free play & comp offers based on tracked play; Facebook free-play contests",
+   "s": "https://baldinis.com/rewards-promotions/get-paid-40-in-free-play/",
+   "d": "2026-12-02"
+  },
+  "mhb": [],
+  "mhb_level": null,
+  "bj": null,
+  "bj_level": 0,
+  "club_pub": true,
+  "dec_promo": true,
+  "newmem_chance": false,
+  "apnotes": [
+   {
+    "t": "vpFREE2 reports best video poker here: 98.85% Super Aces (5¢, 25¢). Reported by players; undated per entry.",
+    "s": "https://www.vpfree2.com/casino/baldinis",
+    "d": "2026-12-02"
+   }
+  ]
+ },
+ {
+  "id": "westernvillage",
+  "name": "Western Village Inn & Casino",
+  "city": "Sparks",
+  "area": "Sparks",
+  "addr": "815 Nichols Blvd, Sparks, NV 89434",
+  "addr_src": "https://chipy.com/casinos/local/united-states/nevada/sparks",
+  "lat": 39.5343412,
+  "lon": -119.7343349,
+  "geo": "address-level (OSM Nominatim)",
+  "phone": "800-648-1170 (listing)",
+  "web": "https://www.westernvillagesparks.com",
+  "contact_src": "https://chipy.com/casinos/local/united-states/nevada/sparks",
+  "status": {
+   "t": "Listed open (Peppermill/Passport Rewards enrollment site)",
+   "s": "https://www.peppermillreno.com/gaming/passport-rewards/new-member-bonus/",
+   "d": "2026-12-02"
+  },
+  "slots": {
+   "t": "~800 slots; no table games per 2023+ guide",
+   "s": "https://gamboool.com/us/nevada/sparks",
+   "d": "2026-12-02"
+  },
+  "vp": [
+   {
+    "pct": 99.73,
+    "code": "DW44",
+    "game": "Deuces Wild 25/16/10/4/4/3 (\"Not-So-Ugly Ducks\")",
+    "dens": [
+     "1¢",
+     "2¢",
+     "5¢",
+     "10¢",
+     "25¢",
+     "50¢",
+     "$1"
+    ],
+    "prog": true
+   },
+   {
+    "pct": 99.69,
+    "code": "SDDB",
+    "game": "Super Double Double Bonus",
+    "dens": [
+     "5¢"
+    ],
+    "prog": false
+   },
+   {
+    "pct": 99.58,
+    "code": "TDB",
+    "game": "Triple Double Bonus",
+    "dens": [
+     "1¢",
+     "2¢",
+     "5¢",
+     "10¢",
+     "25¢",
+     "$1"
+    ],
+    "prog": false
+   },
+   {
+    "pct": 99.54,
+    "code": "JoB",
+    "game": "Jacks or Better",
+    "dens": [
+     "1¢",
+     "2¢",
+     "5¢",
+     "10¢",
+     "25¢",
+     "50¢",
+     "$1"
+    ],
+    "prog": true
+   }
+  ],
+  "vp_src": "https://www.vpfree2.com/casino/western-village",
+  "vp_present": true,
+  "club": {
+   "t": "Passport Rewards (shared with Peppermill); enrollment at Western Village or Peppermill",
+   "s": "https://www.peppermillreno.com/gaming/passport-rewards/new-member-bonus/",
+   "d": "2026-12-02"
+  },
+  "newmem": {
+   "t": "Same Passport Rewards offer as Peppermill (>$500 free slot play, same point ladder), enrolled-property only",
+   "s": "https://www.peppermillreno.com/gaming/passport-rewards/new-member-bonus/",
+   "d": "2026-12-02"
+  },
+  "newmem_has": true,
+  "newmem_max": 520,
+  "promos": [],
+  "tourn": false,
+  "tourn_note": null,
+  "app": null,
+  "app_has": false,
+  "host": null,
+  "mailers": null,
+  "mhb": [],
+  "mhb_level": null,
+  "bj": {
+   "t": "Chart lists 1-deck 3:2 H17, but a 2020 comment and a later guide say table games are gone - treat as none/unverified",
+   "s": "https://gamboool.com/us/nevada/sparks",
+   "d": "2023+"
+  },
+  "bj_level": 0,
+  "club_pub": true,
+  "dec_promo": false,
+  "newmem_chance": false,
+  "apnotes": [
+   {
+    "t": "vpFREE2 reports best video poker here: 99.73% Deuces Wild 25/16/10/4/4/3 (\"Not-So-Ugly Ducks\") (1¢, 2¢, 5¢, 10¢, 25¢, 50¢). Reported by players; undated per entry.",
+    "s": "https://www.vpfree2.com/casino/western-village",
+    "d": "2026-12-02"
+   }
+  ]
+ },
+ {
+  "id": "legendsbay",
+  "name": "Legends Bay Casino",
+  "city": "Sparks",
+  "area": "Sparks",
+  "addr": "100 Legends Bay Dr, Sparks, NV 89434",
+  "addr_src": "https://exa.ai/library/places?ids=yqds6g7p0jl%2Ctg00cvb2vp3%2C1tb0jnxrh4l%2Cr2hn8821tpy%2Cshm04zhnsyc%2C5f6mqtjmlxg%2Ccl5qt0kqzw5%2Cfmxtrpgp114%2Crbgnmmsl4kk%2Crhhjt5gytr0",
+  "lat": 39.533144,
+  "lon": -119.722222,
+  "geo": "address-level (OSM Nominatim)",
+  "phone": "775-473-8000",
+  "web": "https://legendsbaycasino.com",
+  "contact_src": "https://exa.ai/library/places?ids=yqds6g7p0jl%2Ctg00cvb2vp3%2C1tb0jnxrh4l%2Cr2hn8821tpy%2Cshm04zhnsyc%2C5f6mqtjmlxg%2Ccl5qt0kqzw5%2Cfmxtrpgp114%2Crbgnmmsl4kk%2Crhhjt5gytr0",
+  "status": {
+   "t": "Operating; Dec 2026 calendar posted",
+   "s": "https://legendsbaycasino.com/promotions/",
+   "d": "2026-12-02"
+  },
+  "slots": null,
+  "vp": [],
+  "vp_src": null,
+  "vp_present": false,
+  "club": {
+   "t": "LB Rewards (mobile app). Points, comp dollars, tier points, \"Flash Play\" games at the machine. Casino Hosts page on site.",
+   "s": "https://legendsbaycasino.com/member-benefits/",
+   "d": "2026-12-02"
+  },
+  "newmem": {
+   "t": "Join free, earn 25 base points on slots/video poker -> first Flash Play game ($5-$50 guaranteed win); 3 more Flash Play games in first 7 days, up to $500 free play total. Earn 10 base pts in first 2 days -> complimentary entree at LB Grill.",
+   "s": "https://legendsbaycasino.com/new-member-bonus/",
+   "d": "2026-12-02"
+  },
+  "newmem_has": true,
+  "newmem_max": 500,
+  "promos": [
+   {
+    "t": "Now-Dec 26: $160,000 Beat the Banker briefcase drawings (up to $2,000 free play), Fri 7&9pm, Sat 5/7/9pm; 10 base pts = 1 entry. Dec 31: $15,000 cash giveaway (entries from Dec 28). Mondays 9am-9pm: 5X Tier Points",
+    "s": "https://legendsbaycasino.com/promotions/",
+    "d": "2026-12-02"
+   }
+  ],
+  "tourn": false,
+  "tourn_note": null,
+  "app": {
+   "t": "LB Rewards mobile app: track points/comp dollars/tier points, view offers & free play, restaurant reservations. No app-download bonus found.",
+   "s": "https://legendsbaycasino.com/new-member-bonus/",
+   "d": "2026-12-02"
+  },
+  "app_has": true,
+  "host": {
+   "t": "\"Casino Hosts\" page lists hosts (contact via LB Rewards counter/host)",
+   "s": "https://legendsbaycasino.com/casino/casino-hosts/",
+   "d": "2026-12-02"
+  },
+  "mailers": null,
+  "mhb": [],
+  "mhb_level": null,
+  "bj": null,
+  "bj_level": 0,
+  "club_pub": false,
+  "dec_promo": true,
+  "newmem_chance": false,
+  "apnotes": []
+ },
+ {
+  "id": "sierrasids",
+  "name": "Sierra Sid's Casino",
+  "city": "Sparks",
+  "area": "Sparks",
+  "addr": "200 N McCarran Blvd, Sparks, NV 89431",
+  "addr_src": "https://www.williamhill.us/where-to-register-your-william-hill-us-mobile-application/",
+  "lat": 39.5350877,
+  "lon": -119.735592,
+  "geo": "address-level (OSM Nominatim)",
+  "phone": "775-359-0550",
+  "web": "https://sierrasidscasino.com",
+  "contact_src": "https://exa.ai/library/places?ids=yqds6g7p0jl%2Ctg00cvb2vp3%2C1tb0jnxrh4l%2Cr2hn8821tpy%2Cshm04zhnsyc%2C5f6mqtjmlxg%2Ccl5qt0kqzw5%2Cfmxtrpgp114%2Crbgnmmsl4kk%2Crhhjt5gytr0",
+  "status": {
+   "t": "Listed open 24h (Google-derived listing)",
+   "s": "https://exa.ai/library/places?ids=yqds6g7p0jl%2Ctg00cvb2vp3%2C1tb0jnxrh4l%2Cr2hn8821tpy%2Cshm04zhnsyc%2C5f6mqtjmlxg%2Ccl5qt0kqzw5%2Cfmxtrpgp114%2Crbgnmmsl4kk%2Crhhjt5gytr0",
+   "d": "2026-12-02"
+  },
+  "slots": null,
+  "vp": [],
+  "vp_src": null,
+  "vp_present": false,
+  "club": null,
+  "newmem": null,
+  "newmem_has": false,
+  "newmem_max": 0,
+  "promos": [],
+  "tourn": false,
+  "tourn_note": null,
+  "app": null,
+  "app_has": false,
+  "host": null,
+  "mailers": null,
+  "mhb": [],
+  "mhb_level": null,
+  "bj": null,
+  "bj_level": 0,
+  "club_pub": false,
+  "dec_promo": false,
+  "newmem_chance": false,
+  "apnotes": []
+ },
+ {
+  "id": "carsonnugget",
+  "name": "Carson Nugget",
+  "city": "Carson City",
+  "area": "Carson City",
+  "addr": "507 N Carson St, Carson City, NV 89701",
+  "addr_src": "https://www.williamhill.us/where-to-register-your-william-hill-us-mobile-application/",
+  "lat": 39.1666591,
+  "lon": -119.766869,
+  "geo": "address-level (OSM Nominatim)",
+  "phone": "(775) 882-1626",
+  "web": "https://ccnugget.com",
+  "contact_src": "https://ccnugget.com/promotions/",
+  "status": {
+   "t": "Website promotions posted Nov 2026",
+   "s": "https://ccnugget.com/promotions/",
+   "d": "2026-11"
+  },
+  "slots": null,
+  "vp": [
+   {
+    "pct": 98.98,
+    "code": "DDB",
+    "game": "Double Double Bonus",
+    "dens": [
+     "$1"
+    ],
+    "prog": true
+   }
+  ],
+  "vp_src": "https://www.vpfree2.com/casino/carson-nugget",
+  "vp_present": true,
+  "club": {
+   "t": "Winners Rewards (Carson Nugget site/portal)",
+   "s": "https://mywinnersrewards.com/",
+   "d": "2026-12-02"
+  },
+  "newmem": null,
+  "newmem_has": false,
+  "newmem_max": 0,
+  "promos": [],
+  "tourn": false,
+  "tourn_note": null,
+  "app": null,
+  "app_has": false,
+  "host": null,
+  "mailers": null,
+  "mhb": [],
+  "mhb_level": null,
+  "bj": null,
+  "bj_level": 0,
+  "club_pub": false,
+  "dec_promo": false,
+  "newmem_chance": false,
+  "apnotes": [
+   {
+    "t": "vpFREE2 reports best video poker here: 98.98% Double Double Bonus ($1). Reported by players; undated per entry.",
+    "s": "https://www.vpfree2.com/casino/carson-nugget",
+    "d": "2026-12-02"
+   }
+  ]
+ },
+ {
+  "id": "gdwcarson",
+  "name": "Gold Dust West Carson City",
+  "city": "Carson City",
+  "area": "Carson City",
+  "addr": "2171 E William St, Carson City, NV 89701",
+  "addr_src": "https://www.williamhill.us/where-to-register-your-william-hill-us-mobile-application/",
+  "lat": 39.1712574,
+  "lon": -119.7538965,
+  "geo": "street-level approximation (OSM Nominatim)",
+  "phone": null,
+  "web": "https://jacobsentertainmentinc.com/jei-casinos/gold-dust-west-casinos/",
+  "contact_src": "https://jacobsentertainmentinc.com/jei-casinos/gold-dust-west-casinos/",
+  "status": null,
+  "slots": null,
+  "vp": [
+   {
+    "pct": 99.95,
+    "code": "PKM",
+    "game": "Pick'em",
+    "dens": [
+     "25¢"
+    ],
+    "prog": false
+   },
+   {
+    "pct": 99.17,
+    "code": "BP",
+    "game": "Bonus Poker",
+    "dens": [
+     "$1",
+     "$2",
+     "$5"
+    ],
+    "prog": false
+   },
+   {
+    "pct": 99.11,
+    "code": "DB",
+    "game": "Double Bonus",
+    "dens": [
+     "50¢",
+     "$1",
+     "$2",
+     "$5"
+    ],
+    "prog": false
+   },
+   {
+    "pct": 98.98,
+    "code": "DDB",
+    "game": "Double Double Bonus",
+    "dens": [
+     "25¢",
+     "50¢",
+     "$1",
+     "$2",
+     "$5"
+    ],
+    "prog": true
+   },
+   {
+    "pct": 98.91,
+    "code": "DW44",
+    "game": "Deuces Wild 25/15/9/4/4/3 (\"Illinois/LV Airport\")",
+    "dens": [
+     "25¢",
+     "50¢",
+     "$1",
+     "$2",
+     "$5"
+    ],
+    "prog": true
+   },
+   {
+    "pct": 98.85,
+    "code": "SA",
+    "game": "Super Aces",
+    "dens": [
+     "25¢",
+     "50¢",
+     "$1",
+     "$2",
+     "$5"
+    ],
+    "prog": true
+   },
+   {
+    "pct": 98.61,
+    "code": "DBDW",
+    "game": "Double Bonus Deuces Wild",
+    "dens": [
+     "25¢",
+     "50¢",
+     "$1"
+    ],
+    "prog": false
+   }
+  ],
+  "vp_src": "https://www.vpfree2.com/casino/gold-dust-west-carson-city",
+  "vp_present": true,
+  "club": {
+   "t": "Gold Rewards Club: 5 tiers (Gold, Gold Plus 1,500 pts, White Gold 4,000, Black Gold 7,000, Ultimate Gold 14,000); ~$1 slot coin-in per tier point (third-party estimate)",
+   "s": "https://urcomped.com/facility/rewarddescription/3114/gold-rewards-club",
+   "d": "2026-12-02"
+  },
+  "newmem": {
+   "t": "Unverified: a visitor report (over a year old) of $10 free play for new sign-ups; confirm at the Players Club desk",
+   "s": "https://urcomped.com/facility/rewarddescription/3114/gold-rewards-club",
+   "d": "2026-12-02"
+  },
+  "newmem_has": false,
+  "newmem_max": 0,
+  "promos": [],
+  "tourn": false,
+  "tourn_note": null,
+  "app": null,
+  "app_has": false,
+  "host": null,
+  "mailers": null,
+  "mhb": [],
+  "mhb_level": null,
+  "bj": null,
+  "bj_level": 0,
+  "club_pub": true,
+  "dec_promo": false,
+  "newmem_chance": false,
+  "apnotes": [
+   {
+    "t": "vpFREE2 reports best video poker here: 99.95% Pick'em (25¢). Reported by players; undated per entry.",
+    "s": "https://www.vpfree2.com/casino/gold-dust-west-carson-city",
+    "d": "2026-12-02"
+   }
+  ]
+ },
+ {
+  "id": "maxcarson",
+  "name": "Max Casino",
+  "city": "Carson City",
+  "area": "Carson City",
+  "addr": "900 S Carson St, Carson City, NV 89701",
+  "addr_src": "https://www.williamhill.us/where-to-register-your-william-hill-us-mobile-application/",
+  "lat": 39.158377,
+  "lon": -119.7674686,
+  "geo": "address-level (OSM Nominatim)",
+  "phone": "775-883-0900 (OSM, hotel at same address)",
+  "web": "https://www.maxcasinocarson.com",
+  "contact_src": "https://nominatim.openstreetmap.org/",
+  "status": null,
+  "slots": null,
+  "vp": [
+   {
+    "pct": 99.58,
+    "code": "TDB",
+    "game": "Triple Double Bonus",
+    "dens": [
+     "5¢",
+     "10¢",
+     "25¢"
+    ],
+    "prog": false
+   },
+   {
+    "pct": 99.17,
+    "code": "BP",
+    "game": "Bonus Poker",
+    "dens": [
+     "5¢",
+     "10¢",
+     "25¢"
+    ],
+    "prog": false
+   },
+   {
+    "pct": 98.98,
+    "code": "DDB",
+    "game": "Double Double Bonus",
+    "dens": [
+     "5¢",
+     "10¢",
+     "25¢"
+    ],
+    "prog": false
+   },
+   {
+    "pct": 98.91,
+    "code": "DW44",
+    "game": "Deuces Wild 25/15/9/4/4/3 (\"Illinois/LV Airport\")",
+    "dens": [
+     "5¢",
+     "10¢",
+     "25¢",
+     "50¢",
+     "$1"
+    ],
+    "prog": false
+   }
+  ],
+  "vp_src": "https://www.vpfree2.com/casino/max-casino-carson-city",
+  "vp_present": true,
+  "club": null,
+  "newmem": null,
+  "newmem_has": false,
+  "newmem_max": 0,
+  "promos": [],
+  "tourn": false,
+  "tourn_note": null,
+  "app": null,
+  "app_has": false,
+  "host": null,
+  "mailers": null,
+  "mhb": [],
+  "mhb_level": null,
+  "bj": null,
+  "bj_level": 0,
+  "club_pub": false,
+  "dec_promo": false,
+  "newmem_chance": false,
+  "apnotes": [
+   {
+    "t": "vpFREE2 reports best video poker here: 99.58% Triple Double Bonus (5¢, 10¢, 25¢). Reported by players; undated per entry.",
+    "s": "https://www.vpfree2.com/casino/max-casino-carson-city",
+    "d": "2026-12-02"
+   }
+  ]
+ },
+ {
+  "id": "fandango",
+  "name": "Casino Fandango",
+  "city": "Carson City",
+  "area": "Carson City",
+  "addr": "3800 S Carson St, Carson City, NV 89701",
+  "addr_src": "https://www.williamhill.us/where-to-register-your-william-hill-us-mobile-application/",
+  "lat": 39.1315749,
+  "lon": -119.7718047,
+  "geo": "address-level (OSM Nominatim)",
+  "phone": null,
+  "web": "https://casinofandango.com",
+  "contact_src": "https://www.williamhill.us/where-to-register-your-william-hill-us-mobile-application/",
+  "status": null,
+  "slots": null,
+  "vp": [
+   {
+    "pct": 99.2,
+    "code": "LDW",
+    "game": "Loose Deuces Wild",
+    "dens": [
+     "5¢",
+     "10¢",
+     "20¢",
+     "25¢",
+     "50¢",
+     "$1"
+    ],
+    "prog": false
+   },
+   {
+    "pct": 99.17,
+    "code": "BP",
+    "game": "Bonus Poker",
+    "dens": [
+     "$1"
+    ],
+    "prog": false
+   },
+   {
+    "pct": 98.98,
+    "code": "DDB",
+    "game": "Double Double Bonus",
+    "dens": [
+     "$1",
+     "$2",
+     "$5"
+    ],
+    "prog": false
+   },
+   {
+    "pct": 98.91,
+    "code": "DW44",
+    "game": "Deuces Wild 25/15/9/4/4/3 (\"Illinois/LV Airport\")",
+    "dens": [
+     "1¢",
+     "2¢",
+     "5¢",
+     "10¢",
+     "20¢",
+     "25¢",
+     "50¢",
+     "$1",
+     "$2",
+     "$5"
+    ],
+    "prog": false
+   },
+   {
+    "pct": 98.45,
+    "code": "JoB",
+    "game": "Jacks or Better",
+    "dens": [
+     "25¢"
+    ],
+    "prog": true
+   }
+  ],
+  "vp_src": "https://www.vpfree2.com/casino/casino-fandango",
+  "vp_present": true,
+  "club": null,
+  "newmem": null,
+  "newmem_has": false,
+  "newmem_max": 0,
+  "promos": [],
+  "tourn": false,
+  "tourn_note": null,
+  "app": null,
+  "app_has": false,
+  "host": null,
+  "mailers": null,
+  "mhb": [],
+  "mhb_level": null,
+  "bj": null,
+  "bj_level": 0,
+  "club_pub": false,
+  "dec_promo": false,
+  "newmem_chance": false,
+  "apnotes": [
+   {
+    "t": "vpFREE2 reports best video poker here: 99.20% Loose Deuces Wild (5¢, 10¢, 20¢, 25¢, 50¢, $1). Reported by players; undated per entry.",
+    "s": "https://www.vpfree2.com/casino/casino-fandango",
+    "d": "2026-12-02"
+   }
+  ]
+ },
+ {
+  "id": "cactusjacks",
+  "name": "Cactus Jack's Senator Club",
+  "city": "Carson City",
+  "area": "Carson City",
+  "addr": "420 N Carson St, Carson City, NV 89701",
+  "addr_src": "https://www.nuggetcasinos.com/locations/",
+  "lat": 39.1660862,
+  "lon": -119.7670857,
+  "geo": "address-level (OSM Nominatim)",
+  "phone": "(775) 882-8770",
+  "web": "https://www.nuggetcasinos.com",
+  "contact_src": "https://www.nuggetcasinos.com/locations/",
+  "status": null,
+  "slots": null,
+  "vp": [],
+  "vp_src": null,
+  "vp_present": false,
+  "club": null,
+  "newmem": null,
+  "newmem_has": false,
+  "newmem_max": 0,
+  "promos": [],
+  "tourn": false,
+  "tourn_note": null,
+  "app": null,
+  "app_has": false,
+  "host": null,
+  "mailers": null,
+  "mhb": [],
+  "mhb_level": null,
+  "bj": null,
+  "bj_level": 0,
+  "club_pub": false,
+  "dec_promo": false,
+  "newmem_chance": false,
+  "apnotes": []
+ },
+ {
+  "id": "comstock",
+  "name": "Comstock Casino (Carson City)",
+  "city": "Carson City",
+  "area": "Carson City",
+  "addr": "3680 Goni Rd, Carson City, NV 89706",
+  "addr_src": "https://www.nuggetcasinos.com/locations/",
+  "lat": 39.1920683,
+  "lon": -119.7475631,
+  "geo": "address-level (OSM Nominatim)",
+  "phone": "(775) 882-0772",
+  "web": "https://www.nuggetcasinos.com",
+  "contact_src": "https://www.nuggetcasinos.com/locations/",
+  "status": null,
+  "slots": null,
+  "vp": [],
+  "vp_src": null,
+  "vp_present": false,
+  "club": null,
+  "newmem": null,
+  "newmem_has": false,
+  "newmem_max": 0,
+  "promos": [],
+  "tourn": false,
+  "tourn_note": null,
+  "app": null,
+  "app_has": false,
+  "host": null,
+  "mailers": null,
+  "mhb": [],
+  "mhb_level": null,
+  "bj": null,
+  "bj_level": 0,
+  "club_pub": false,
+  "dec_promo": false,
+  "newmem_chance": false,
+  "apnotes": []
+ },
+ {
+  "id": "jackpotcc",
+  "name": "Jackpot Crossing (Carson City)",
+  "city": "Carson City",
+  "area": "Carson City",
+  "addr": "1897 N Edmonds Dr, Carson City, NV 89706",
+  "addr_src": "https://www.nuggetcasinos.com/locations/",
+  "lat": 39.1784319,
+  "lon": -119.7244224,
+  "geo": "address-level (OSM Nominatim)",
+  "phone": "(775) 883-7777",
+  "web": "https://www.nuggetcasinos.com",
+  "contact_src": "https://www.nuggetcasinos.com/locations/",
+  "status": null,
+  "slots": null,
+  "vp": [],
+  "vp_src": null,
+  "vp_present": false,
+  "club": null,
+  "newmem": null,
+  "newmem_has": false,
+  "newmem_max": 0,
+  "promos": [],
+  "tourn": false,
+  "tourn_note": null,
+  "app": null,
+  "app_has": false,
+  "host": null,
+  "mailers": null,
+  "mhb": [],
+  "mhb_level": null,
+  "bj": null,
+  "bj_level": 0,
+  "club_pub": false,
+  "dec_promo": false,
+  "newmem_chance": false,
+  "apnotes": []
+ },
+ {
+  "id": "luckystrike",
+  "name": "Lucky Strike (Carson City)",
+  "city": "Carson City",
+  "area": "Carson City",
+  "addr": "2811 S Carson St, Carson City, NV 89701",
+  "addr_src": "https://www.nuggetcasinos.com/locations/",
+  "lat": 39.141686,
+  "lon": -119.7682212,
+  "geo": "address-level (OSM Nominatim)",
+  "phone": "(775) 301-6045",
+  "web": "https://www.nuggetcasinos.com",
+  "contact_src": "https://www.nuggetcasinos.com/locations/",
+  "status": null,
+  "slots": null,
+  "vp": [],
+  "vp_src": null,
+  "vp_present": false,
+  "club": null,
+  "newmem": null,
+  "newmem_has": false,
+  "newmem_max": 0,
+  "promos": [],
+  "tourn": false,
+  "tourn_note": null,
+  "app": null,
+  "app_has": false,
+  "host": null,
+  "mailers": null,
+  "mhb": [],
+  "mhb_level": null,
+  "bj": null,
+  "bj_level": 0,
+  "club_pub": false,
+  "dec_promo": false,
+  "newmem_chance": false,
+  "apnotes": []
+ },
+ {
+  "id": "cod",
+  "name": "COD Casino",
+  "city": "Minden",
+  "area": "Minden/Gardnerville",
+  "addr": "1593 Esmeralda Ave, Minden, NV 89423",
+  "addr_src": "https://www.nuggetcasinos.com/locations/",
+  "lat": 38.953284,
+  "lon": -119.763474,
+  "geo": "address-level (OSM Nominatim)",
+  "phone": "(775) 783-1494",
+  "web": "https://www.nuggetcasinos.com",
+  "contact_src": "https://www.nuggetcasinos.com/locations/",
+  "status": null,
+  "slots": null,
+  "vp": [],
+  "vp_src": null,
+  "vp_present": false,
+  "club": null,
+  "newmem": null,
+  "newmem_has": false,
+  "newmem_max": 0,
+  "promos": [],
+  "tourn": false,
+  "tourn_note": null,
+  "app": null,
+  "app_has": false,
+  "host": null,
+  "mailers": null,
+  "mhb": [],
+  "mhb_level": null,
+  "bj": null,
+  "bj_level": 0,
+  "club_pub": false,
+  "dec_promo": false,
+  "newmem_chance": false,
+  "apnotes": []
+ },
+ {
+  "id": "cvi",
+  "name": "Carson Valley Inn",
+  "city": "Minden",
+  "area": "Minden/Gardnerville",
+  "addr": "1627 US-395, Minden, NV 89423",
+  "addr_src": "https://www.vpfree2.com/casino/carson-valley-inn",
+  "lat": 38.9576556,
+  "lon": -119.7705827,
+  "geo": "address-level (OSM Nominatim)",
+  "phone": null,
+  "web": "https://carsonvalleyinn.com",
+  "contact_src": "https://www.vpfree2.com/casino/carson-valley-inn",
+  "status": null,
+  "slots": null,
+  "vp": [
+   {
+    "pct": 99.54,
+    "code": "JoB",
+    "game": "Jacks or Better",
+    "dens": [
+     "5¢",
+     "25¢",
+     "50¢",
+     "$1"
+    ],
+    "prog": false
+   }
+  ],
+  "vp_src": "https://www.vpfree2.com/casino/carson-valley-inn",
+  "vp_present": true,
+  "club": null,
+  "newmem": null,
+  "newmem_has": false,
+  "newmem_max": 0,
+  "promos": [],
+  "tourn": false,
+  "tourn_note": null,
+  "app": null,
+  "app_has": false,
+  "host": null,
+  "mailers": null,
+  "mhb": [],
+  "mhb_level": null,
+  "bj": null,
+  "bj_level": 0,
+  "club_pub": false,
+  "dec_promo": false,
+  "newmem_chance": false,
+  "apnotes": [
+   {
+    "t": "vpFREE2 reports best video poker here: 99.54% Jacks or Better (5¢, 25¢, 50¢, $1). Reported by players; undated per entry.",
+    "s": "https://www.vpfree2.com/casino/carson-valley-inn",
+    "d": "2026-12-02"
+   }
+  ]
+ },
+ {
+  "id": "fernleynugget",
+  "name": "Fernley Nugget",
+  "city": "Fernley",
+  "area": "Fernley",
+  "addr": "1190 E Main St, Fernley, NV 89408",
+  "addr_src": "https://www.nuggetcasinos.com/locations/",
+  "lat": 39.6044843,
+  "lon": -119.2311797,
+  "geo": "address-level (OSM Nominatim)",
+  "phone": "(775) 575-5777",
+  "web": "https://www.nuggetcasinos.com",
+  "contact_src": "https://www.nuggetcasinos.com/locations/",
+  "status": null,
+  "slots": null,
+  "vp": [],
+  "vp_src": null,
+  "vp_present": false,
+  "club": null,
+  "newmem": null,
+  "newmem_has": false,
+  "newmem_max": 0,
+  "promos": [],
+  "tourn": false,
+  "tourn_note": null,
+  "app": null,
+  "app_has": false,
+  "host": null,
+  "mailers": null,
+  "mhb": [],
+  "mhb_level": null,
+  "bj": null,
+  "bj_level": 0,
+  "club_pub": false,
+  "dec_promo": false,
+  "newmem_chance": false,
+  "apnotes": []
+ },
+ {
+  "id": "jackpotfernley",
+  "name": "Jackpot Crossing (Fernley)",
+  "city": "Fernley",
+  "area": "Fernley",
+  "addr": "206 Logan Ln, Fernley, NV 89408",
+  "addr_src": "https://www.nuggetcasinos.com/locations/",
+  "lat": 39.6140195,
+  "lon": -119.2639996,
+  "geo": "address-level (OSM Nominatim)",
+  "phone": "(775) 575-9100",
+  "web": "https://www.nuggetcasinos.com",
+  "contact_src": "https://www.nuggetcasinos.com/locations/",
+  "status": null,
+  "slots": null,
+  "vp": [],
+  "vp_src": null,
+  "vp_present": false,
+  "club": null,
+  "newmem": null,
+  "newmem_has": false,
+  "newmem_max": 0,
+  "promos": [],
+  "tourn": false,
+  "tourn_note": null,
+  "app": null,
+  "app_has": false,
+  "host": null,
+  "mailers": null,
+  "mhb": [],
+  "mhb_level": null,
+  "bj": null,
+  "bj_level": 0,
+  "club_pub": false,
+  "dec_promo": false,
+  "newmem_chance": false,
+  "apnotes": []
+ },
+ {
+  "id": "pioneer",
+  "name": "Pioneer Crossing Casino",
+  "city": "Fernley",
+  "area": "Fernley",
+  "addr": "1705 US-50 Alt, Fernley, NV 89408",
+  "addr_src": "https://www.williamhill.us/where-to-register-your-william-hill-us-mobile-application/",
+  "lat": 39.5649257,
+  "lon": -119.2400596,
+  "geo": "address-level (OSM Nominatim)",
+  "phone": null,
+  "web": null,
+  "contact_src": null,
+  "status": null,
+  "slots": null,
+  "vp": [],
+  "vp_src": null,
+  "vp_present": false,
+  "club": null,
+  "newmem": null,
+  "newmem_has": false,
+  "newmem_max": 0,
+  "promos": [],
+  "tourn": false,
+  "tourn_note": null,
+  "app": null,
+  "app_has": false,
+  "host": null,
+  "mailers": null,
+  "mhb": [],
+  "mhb_level": null,
+  "bj": null,
+  "bj_level": 0,
+  "club_pub": false,
+  "dec_promo": false,
+  "newmem_chance": false,
+  "apnotes": []
+ },
+ {
+  "id": "wigwam",
+  "name": "Wigwam Restaurant & Casino",
+  "city": "Fernley",
+  "area": "Fernley",
+  "addr": "255 W Main St, Fernley, NV 89408",
+  "addr_src": "https://www.nuggetcasinos.com/locations/",
+  "lat": 39.6077613,
+  "lon": -119.2595439,
+  "geo": "street-level approximation (OSM Nominatim)",
+  "phone": "(775) 575-2573",
+  "web": "https://www.nuggetcasinos.com",
+  "contact_src": "https://www.nuggetcasinos.com/locations/",
+  "status": null,
+  "slots": null,
+  "vp": [],
+  "vp_src": null,
+  "vp_present": false,
+  "club": null,
+  "newmem": null,
+  "newmem_has": false,
+  "newmem_max": 0,
+  "promos": [],
+  "tourn": false,
+  "tourn_note": null,
+  "app": null,
+  "app_has": false,
+  "host": null,
+  "mailers": null,
+  "mhb": [],
+  "mhb_level": null,
+  "bj": null,
+  "bj_level": 0,
+  "club_pub": false,
+  "dec_promo": false,
+  "newmem_chance": false,
+  "apnotes": []
+ },
+ {
+  "id": "crystalbay",
+  "name": "Crystal Bay Club Casino",
+  "city": "Crystal Bay",
+  "area": "North Lake Tahoe (NV)",
+  "addr": "14 NV-28, Crystal Bay, NV 89402",
+  "addr_src": "https://www.williamhill.us/where-to-register-your-william-hill-us-mobile-application/",
+  "lat": 39.2275377,
+  "lon": -120.0046979,
+  "geo": "address-level (OSM Nominatim)",
+  "phone": null,
+  "web": "https://www.crystalbaycasino.com",
+  "contact_src": "https://www.williamhill.us/where-to-register-your-william-hill-us-mobile-application/",
+  "status": null,
+  "slots": null,
+  "vp": [],
+  "vp_src": null,
+  "vp_present": false,
+  "club": null,
+  "newmem": null,
+  "newmem_has": false,
+  "newmem_max": 0,
+  "promos": [],
+  "tourn": false,
+  "tourn_note": null,
+  "app": null,
+  "app_has": false,
+  "host": null,
+  "mailers": null,
+  "mhb": [],
+  "mhb_level": null,
+  "bj": null,
+  "bj_level": 0,
+  "club_pub": false,
+  "dec_promo": false,
+  "newmem_chance": false,
+  "apnotes": []
+ },
+ {
+  "id": "biltmore",
+  "name": "Tahoe Biltmore Lodge & Casino",
+  "city": "Crystal Bay",
+  "area": "North Lake Tahoe (NV)",
+  "addr": "5 NV-28, Crystal Bay, NV 89402",
+  "addr_src": "https://www.vpfree2.com/casinos/reno-tahoe",
+  "lat": 39.2281799,
+  "lon": -120.0049256,
+  "geo": "address-level (OSM Nominatim)",
+  "phone": null,
+  "web": null,
+  "contact_src": null,
+  "status": null,
+  "slots": null,
+  "vp": [],
+  "vp_src": null,
+  "vp_present": false,
+  "club": null,
+  "newmem": null,
+  "newmem_has": false,
+  "newmem_max": 0,
+  "promos": [],
+  "tourn": false,
+  "tourn_note": null,
+  "app": null,
+  "app_has": false,
+  "host": null,
+  "mailers": null,
+  "mhb": [],
+  "mhb_level": null,
+  "bj": null,
+  "bj_level": 0,
+  "club_pub": false,
+  "dec_promo": false,
+  "newmem_chance": false,
+  "apnotes": []
+ }
+];
+const GL={"rtp": {"source": "https://www.gaming.nv.gov/contentassets/a7958398526e4e309d248ea35a2a20dd/monthly-revenue-report----october-2026.pdf", "period": "Twelve months 11/1/2025 - 10/31/2026 (NGCB Monthly Revenue Report, October 2026; \"All Nonrestricted Locations\")", "retrieved": "2026-12-02", "cols": ["Penny (1\u00a2)", "Nickel (5\u00a2)", "Quarter (25\u00a2)", "$1", "$5", "$25", "$100", "Multi-denom", "All slots"], "rows": [{"area": "Reno area", "vals": {"Penny (1\u00a2)": 6.73, "Nickel (5\u00a2)": 9.8, "Quarter (25\u00a2)": 7.17, "$1": 4.91, "$5": 6.12, "$25": 10.96, "$100": 6.37, "Multi-denom": 5.44, "All slots": 5.59}}, {"area": "Sparks area", "vals": {"Penny (1\u00a2)": 5.88, "Nickel (5\u00a2)": 4.84, "Quarter (25\u00a2)": 4.4, "$1": 4.58, "$5": 4.94, "Multi-denom": 5.23, "All slots": 5.34}}, {"area": "North Lake Tahoe (NV) area", "vals": {"Penny (1\u00a2)": 6.25, "$1": 4.9, "Multi-denom": 5.13, "All slots": 5.3}}, {"area": "Washoe County (all)", "vals": {"Penny (1\u00a2)": 6.54, "Nickel (5\u00a2)": 7.31, "Quarter (25\u00a2)": 6.86, "$1": 4.94, "$5": 5.89, "$25": 8.1, "$100": 5.75, "Multi-denom": 5.47, "All slots": 5.61}}, {"area": "Carson Valley (Carson City, Minden, Gardnerville)", "vals": {"Penny (1\u00a2)": 7.09, "Nickel (5\u00a2)": 8.64, "Quarter (25\u00a2)": 8.78, "$1": 8.05, "Multi-denom": 6.2, "All slots": 6.38}}, {"area": "Lyon County (Fernley)", "vals": {"Penny (1\u00a2)": 6.28, "Nickel (5\u00a2)": 7.07, "Quarter (25\u00a2)": 11.4, "$1": 7.82, "Multi-denom": 6.63, "All slots": 6.59}}, {"area": "Nevada statewide", "vals": {"Penny (1\u00a2)": 8.72, "Nickel (5\u00a2)": 6.27, "Quarter (25\u00a2)": 7.51, "$1": 6.16, "$5": 4.52, "$25": 7.28, "$100": 5.13, "Multi-denom": 6.98, "All slots": 7.1}}, {"area": "Las Vegas Strip", "vals": {"Penny (1\u00a2)": 10.35, "Nickel (5\u00a2)": 8.43, "Quarter (25\u00a2)": 11.31, "$1": 7.02, "$5": 4.59, "$25": 8.05, "$100": 5.29, "Multi-denom": 7.64, "All slots": 7.73}}, {"area": "Downtown Las Vegas", "vals": {"Penny (1\u00a2)": 10.36, "Nickel (5\u00a2)": 5.5, "Quarter (25\u00a2)": 7.71, "$1": 6.03, "$5": 6.63, "$25": 15.64, "Multi-denom": 8.12, "All slots": 8.17}}], "notes": ["\"Win Percent\" for slots = reported win divided by total dollars played (coin-in) = casino hold. Implied RTP = 100% - win %.", "Area-level aggregates across all nonrestricted licensees; NGCB does not publish per-casino or per-machine figures, and areas with fewer than 3-4 licensees are suppressed or merged.", "Denominations with few machines (nickel, $25, $100) swing widely; \"Multi-denomination\" and \"All slots\" are the most stable rows. The NGCB report has no separate \"Megabucks\" row; Megabucks-style linked progressives are inside the denomination rows.", "Nevada Gaming Commission Regulation 14.040(1)(a) (Rev. 08/26, verified in the PDF): every gaming device must theoretically pay back at least 75% for each wager available; no per-machine payback is publicly disclosed."]}, "vp_table": [{"g": "Jacks or Better 9/6 (full pay)", "p": "9/6, royal 800", "r": 99.54}, {"g": "Jacks or Better 9/5", "p": "9/5", "r": 98.45}, {"g": "Jacks or Better 8/6", "p": "8/6", "r": 98.39}, {"g": "Jacks or Better 8/5", "p": "8/5", "r": 97.3}, {"g": "Double Double Bonus 10/6", "p": "10/6", "r": 100.07}, {"g": "Double Double Bonus 9/6 (full pay)", "p": "9/6", "r": 98.98}, {"g": "Double Double Bonus 9/5", "p": "9/5", "r": 97.87}, {"g": "Deuces Wild \"NSUD\" 25/16/10/4/4/3", "p": "NSUD", "r": 99.73}, {"g": "Deuces Wild \"Illinois / LV Airport\" 25/15/9/4/4/3", "p": "25/15/9/4/4/3", "r": 98.91}, {"g": "Bonus Poker 8/5 (full pay)", "p": "8/5", "r": 99.17}, {"g": "Triple Double Bonus 9/7", "p": "9/7", "r": 99.58}, {"g": "Triple Bonus Plus 9/5", "p": "9/5", "r": 99.8}], "vp_note": "Returns are with optimal strategy at max coins (Wizard of Odds summary tables, last updated Aug 3, 2026; DDB 10/6 = 100.07%, 9/6 = 98.98% per Wizard of Odds DDB pages; JoB/BP/Deuces from the Summary Tables page; TDB 9/7 and TB+ 9/5 from vpFREE2 labelled returns). Correction: 9/6 DDB is 98.98%, not 97.98%."};
+const UPDATED='2026-12-02';
+</script>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl=u=>/^https?:\/\//.test(u||'')?u:null;
+const NV='<span class="nv">Not verified</span>';
+function host(u){try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return 'source'}}
+function fact(f,pre){ // f={t,s,d}
+  if(!f) return '<div class="fact">'+(pre?esc(pre)+': ':'')+NV+'</div>';
+  const u=safeUrl(f.s);
+  return '<div class="fact">'+(pre?'<b>'+esc(pre)+':</b> ':'')+esc(f.t)+'<span class="src">'+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(host(u))+' &#8599;</a>':'no link')+' &middot; as of '+esc(f.d)+'</span></div>';
+}
+// ---------- scoring ("player-friendly on paper") ----------
+const SCORE_CRIT=[
+ ['Best reported video-poker return (vpFREE2)',30,'Scaled 0-30: 98.0% = 0, 99.8%+ = 30. No listing = 0 (not verified, not "bad").'],
+ ['Sourced new-member free play',20,'>= $500 stated = 20; >= $150 = 14; smaller or chance-based = 8; none verified = 0. Offers are play-dependent (e.g. Nugget needs a $50 loss).'],
+ ['Blackjack 3:2 table reported',10,'2025-26 table report = 10; older chart = 7; uncertain = 4; none/unknown = 0. 6:5 tables also exist at several casinos - read the table sign.'],
+ ['December 2026 promotions sourced',10,'10 if at least one December 2026 free-play / multiplier / tournament promotion is documented.'],
+ ['Published club earn rates / tier thresholds',10,'10 if the club publishes numeric tier thresholds or earn rates.'],
+ ['Slot tournament / free-entry tournament sourced',10,'10 if a free or carded-play slot tournament is documented.'],
+ ['Must-hit-by / readable-meter games reported',10,'Sourced MHB game or promo = 10; titles reported but mechanics unverified = 5.']
+];
+function score(c){
+  const b=[];let t=0;
+  let v=0;if(c.vp&&c.vp.length){const p=Math.max(...c.vp.map(g=>g.pct));v=Math.round(Math.min(1,Math.max(0,(p-98)/1.8))*30)}
+  b.push(v);
+  let n=0;if(c.newmem_has){n=c.newmem_chance?8:(c.newmem_max>=500?20:c.newmem_max>=150?14:8)}b.push(n);
+  b.push(c.bj_level||0);
+  b.push(c.dec_promo?10:0);
+  b.push(c.club_pub?10:0);
+  b.push(c.tourn?10:0);
+  b.push(c.mhb_level==='yes'?10:c.mhb_level==='maybe'?5:0);
+  t=b.reduce((a,x)=>a+x,0);return {total:t,parts:b};
+}
+DATA.forEach(c=>{c.sc=score(c);c.bestvp=(c.vp&&c.vp.length)?Math.max(...c.vp.map(g=>g.pct)):0;});
+// ---------- list ----------
+const FILTERS=[
+ ['vp','Video poker',c=>c.vp_present],
+ ['mhb','Must-hit-by',c=>c.mhb_level==='yes'||c.promos.some(p=>/must hit|guaranteed to hit|guaranteed-by/i.test(p.t))],
+ ['rmhb','Readable MHB/pot games',c=>!!c.mhb_level],
+ ['tourn','Tournaments',c=>c.tourn],
+ ['newfp','New-member free play',c=>c.newmem_has],
+ ['app','Has app',c=>c.app_has],
+ ['dec','Dec promos',c=>c.dec_promo],
+ ['bj','3:2 blackjack',c=>c.bj_level>0]
+];
+const state={q:'',city:'All',sort:'score',on:new Set()};
+function buildControls(){
+  const cities=['All',...Array.from(new Set(DATA.map(c=>c.area)))];
+  $('#city').innerHTML=cities.map(x=>'<option>'+esc(x)+'</option>').join('');
+  const sorts=[['score','Sort: player-friendly score'],['name','Sort: name'],['vp','Sort: best video poker %'],['fp','Sort: max new-member FP'],['city','Sort: area']];
+  $('#sort').innerHTML=sorts.map(s=>'<option value="'+s[0]+'">'+esc(s[1])+'</option>').join('');
+  $('#chips').innerHTML=FILTERS.map(f=>'<button class="chip" data-f="'+f[0]+'">'+esc(f[1])+'</button>').join('');
+  $('#q').addEventListener('input',e=>{state.q=e.target.value.toLowerCase();renderList()});
+  $('#city').addEventListener('change',e=>{state.city=e.target.value;renderList()});
+  $('#sort').addEventListener('change',e=>{state.sort=e.target.value;renderList()});
+  $('#chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const k=b.dataset.f;state.on.has(k)?state.on.delete(k):state.on.add(k);b.classList.toggle('on');renderList()});
+}
+function hay(c){return [c.name,c.city,c.area,c.addr,c.club&&c.club.t,c.vp.map(g=>g.game).join(' '),c.promos.map(p=>p.t).join(' ')].join(' ').toLowerCase()}
+function filtered(){
+  let a=DATA.filter(c=>(state.city==='All'||c.area===state.city)&&(!state.q||hay(c).includes(state.q))&&[...state.on].every(k=>FILTERS.find(f=>f[0]===k)[2](c)));
+  const s=state.sort;
+  a.sort((x,y)=>s==='name'?x.name.localeCompare(y.name):s==='vp'?y.bestvp-x.bestvp||y.sc.total-x.sc.total:s==='fp'?(y.newmem_has?y.newmem_max:-1)-(x.newmem_has?x.newmem_max:-1):s==='city'?x.area.localeCompare(y.area)||x.name.localeCompare(y.name):y.sc.total-x.sc.total||x.name.localeCompare(y.name));
+  return a;
+}
+function tagsFor(c){
+  const t=[];
+  if(c.vp_present)t.push('<span class="tag g">VP '+c.bestvp.toFixed(2)+'%</span>');
+  if(c.newmem_has)t.push('<span class="tag y">New-member FP'+(c.newmem_chance?' (chance)':c.newmem_max?' up to $'+c.newmem_max.toLocaleString():'')+'</span>');
+  if(c.mhb_level==='yes')t.push('<span class="tag b">MHB reported</span>');else if(c.mhb_level)t.push('<span class="tag b">MHB titles (unverified)</span>');
+  if(c.tourn)t.push('<span class="tag b">Tournaments</span>');
+  if(c.app_has)t.push('<span class="tag">App</span>');
+  if(c.dec_promo)t.push('<span class="tag y">Dec promos</span>');
+  if(!t.length)t.push('<span class="tag">Little sourced data</span>');
+  return t.join('');
+}
+function renderList(){
+  const a=filtered();$('#count').textContent=a.length+' of '+DATA.length+' casinos';
+  $('#list').innerHTML=a.map(c=>'<div class="card" data-id="'+c.id+'" tabindex="0" role="button"><div class="score"><b>'+c.sc.total+'</b>on-paper score</div><h3>'+esc(c.name)+'</h3><div class="meta">'+esc(c.city)+' &middot; '+esc(c.addr.split(',')[0])+'</div><div class="tags">'+tagsFor(c)+'</div></div>').join('')||'<div class="count">No casinos match these filters.</div>';
+}
+$('#list').addEventListener('click',e=>{const c=e.target.closest('.card');if(c)openSheet(c.dataset.id)});
+$('#list').addEventListener('keydown',e=>{if(e.key==='Enter'){const c=e.target.closest('.card');if(c)openSheet(c.dataset.id)}});
+// ---------- sheet ----------
+function openSheet(id){
+  const c=DATA.find(x=>x.id===id);if(!c)return;
+  $('#sh-title').textContent=c.name;
+  const h=[];
+  h.push('<div class="sec">Overview</div>');
+  h.push('<div class="fact">'+esc(c.addr)+'<br>'+(c.phone?'Phone: '+esc(c.phone):'Phone: '+NV)+'<br>'+(c.web&&safeUrl(c.web)?'Web: <a href="'+esc(c.web)+'" target="_blank" rel="noopener">'+esc(host(c.web))+' &#8599;</a>':'Web: '+NV)+'<span class="src">Address: '+(c.addr_src?'<a href="'+esc(c.addr_src)+'" target="_blank" rel="noopener">'+esc(host(c.addr_src))+' &#8599;</a>':'no link')+' &middot; coordinates: '+esc(c.geo)+' &middot; as of '+UPDATED+'</span></div>');
+  h.push(fact(c.status,'Status'));
+  h.push(fact(c.slots,'Slot count / denominations'));
+  h.push('<div class="sec">AP notes (sourced facts only)</div>');
+  h.push(c.apnotes.length?c.apnotes.map(f=>fact(f)).join(''):'<div class="fact">'+NV+' &mdash; no casino-specific AP facts found.</div>');
+  h.push('<div class="sec">Video poker (vpFREE2, reported)</div>');
+  if(c.vp&&c.vp.length){
+    h.push('<div class="fact"><div class="tw"><table><tr><th>Return</th><th>Game</th><th>Denoms reported</th></tr>'+c.vp.map(g=>'<tr><td>'+g.pct.toFixed(2)+'%</td><td>'+esc(g.game)+(g.prog?' (progressive noted)':'')+'</td><td>'+esc(g.dens.join(', ')||'n/a')+'</td></tr>').join('')+'</table></div><span class="src">Reported (crowd-sourced; vpFREE2 shows no per-entry date) &middot; retrieved '+UPDATED+' &middot; <a href="'+esc(c.vp_src)+'" target="_blank" rel="noopener">vpfree2.com &#8599;</a>. vpFREE2 lists only the better paytables. Verify the paytable on the machine; max coins required for full royal pay.</span></div>');
+  } else h.push('<div class="fact">'+NV+' &mdash; no vpFREE2 listing found for this casino.</div>');
+  h.push('<div class="sec">Must-hit-by / readable meters</div>');
+  h.push(c.mhb.length?c.mhb.map(m=>fact(m.f,m.level==='yes'?'Reported':'Titles reported, mechanics unverified')).join(''):'<div class="fact">'+NV+' &mdash; floor game lists are rarely published. See Guides &rarr; Readable MHB meters.</div>');
+  h.push('<div class="sec">Max Free Play</div>');
+  h.push(fact(c.newmem,'New-member sign-up'));
+  h.push(fact(c.club,'Players club & tiers'));
+  h.push(fact(c.mailers,'Free-play mailers'));
+  h.push(c.tourn_note?fact(c.tourn_note,'Tournament entry'):(c.promos.some(p=>/tournament/i.test(p.t))?'<div class="fact"><b>Tournament entry:</b> see December promotions below.</div>':fact(null,'Tournament entry free play')));
+  h.push(fact(c.host,'Host / comp tips'));
+  h.push(fact(c.app,'App / mobile bonus'));
+  h.push('<div class="sec">December 2026 promotions</div>');
+  h.push(c.promos.length?c.promos.map(f=>fact(f)).join(''):'<div class="fact">'+NV+'</div>');
+  h.push('<div class="sec">Table games</div>');
+  h.push(fact(c.bj,'Blackjack'));
+  h.push('<div class="sec">On-paper score ('+c.sc.total+'/100)</div>');
+  h.push('<div class="fact">'+SCORE_CRIT.map((k,i)=>esc(k[0])+': <b>'+c.sc.parts[i]+'</b>/'+k[1]).join('<br>')+'<span class="src">Score reflects what is sourced, not true quality; "Not verified" scores 0. See Guides &rarr; Ranking.</span></div>');
+  h.push('<div class="sec">Area payback context</div><div class="fact">Casino-level payback is not published in Nevada. Area aggregate (NGCB, 12 months to 10/31/2026): see Guides &rarr; Payback by denomination.</div>');
+  $('#sh-body').innerHTML=h.join('');
+  $('#sh-body').scrollTop=0;
+  $('#sheet').classList.add('on');
+  history.replaceState(null,'','#'+id);
+}
+$('#sh-close').onclick=()=>{$('#sheet').classList.remove('on');history.replaceState(null,'','#')};
+$('#sheet .bg').onclick=$('#sh-close').onclick;
+// ---------- map ----------
+let map=null,markers=[],mapReady=false;
+function pinColor(c){return c.newmem_has&&c.vp_present?'#e0a93b':c.vp_present?'#3fae78':c.newmem_has?'#d6a23a':'#5d7fb0'}
+function initMap(){
+  if(mapReady)return;mapReady=true;
+  $('#maplegend').innerHTML='Pin color:<i style="background:#e0a93b"></i>VP + new-member FP<i style="background:#3fae78"></i>VP listed<i style="background:#d6a23a"></i>FP only<i style="background:#5d7fb0"></i>little data';
+  if(window.L){
+    try{
+      map=L.map('map',{zoomControl:true,attributionControl:true}).setView([39.50,-119.78],10);
+      const tl=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'&copy; OpenStreetMap contributors'}).addTo(map);
+      let errs=0;tl.on('tileerror',()=>{errs++;if(errs===3){$('#mapnote').style.display='block';$('#mapnote').textContent='Map tiles unavailable (offline?). Pins still work; use the List tab for details.'}});
+      DATA.forEach(c=>{const ic=L.divIcon({className:'',html:'<div class="pin" style="background:'+pinColor(c)+'"><span>'+(c.sc.total)+'</span></div>',iconSize:[26,26],iconAnchor:[13,26]});const m=L.marker([c.lat,c.lon],{icon:ic,title:c.name}).addTo(map);m.on('click',()=>openSheet(c.id));markers.push(m)});
+      const b=L.latLngBounds(DATA.filter(c=>c.area!=='Fernley'&&c.area!=='Minden/Gardnerville'&&c.area!=='Carson City'&&c.area!=='North Lake Tahoe (NV)').map(c=>[c.lat,c.lon]));map.fitBounds(b.pad(.1));
+      setTimeout(()=>map.invalidateSize(),50);
+      return;
+    }catch(e){console.warn('Leaflet failed',e)}
+  }
+  fallbackMap();
+}
+function fallbackMap(){
+  $('#map').style.display='none';const fm=$('#fallbackmap');fm.style.display='block';
+  $('#mapnote').style.display='block';$('#mapnote').textContent='Interactive map library unavailable (offline). Showing a simple position plot; tap a pin for details.';
+  const la=DATA.map(c=>c.lat),lo=DATA.map(c=>c.lon);const mnLa=Math.min(...la),mxLa=Math.max(...la),mnLo=Math.min(...lo),mxLo=Math.max(...lo);
+  fm.innerHTML=DATA.map(c=>{const x=6+88*(c.lon-mnLo)/(mxLo-mnLo),y=94-88*(c.lat-mnLa)/(mxLa-mnLa);return '<button class="fbpin" data-id="'+c.id+'" style="left:'+x+'%;top:'+y+'%;background:'+pinColor(c)+'" aria-label="'+esc(c.name)+'"></button><span class="fblab" style="left:'+x+'%;top:'+y+'%">'+esc(c.name.split(' ')[0])+'</span>'}).join('');
+  fm.onclick=e=>{const b=e.target.closest('.fbpin');if(b)openSheet(b.dataset.id)};
+}
+// ---------- tabs ----------
+document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav.tabs button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='view-'+b.dataset.tab));
+  if(b.dataset.tab==='map'){initMap();if(map)setTimeout(()=>map.invalidateSize(),60)}
+  if(b.dataset.tab==='guides')renderGuide(curGuide);
+});
+</script>
+<script>
+const A=(u,t)=>'<a href="'+u+'" target="_blank" rel="noopener">'+(t||host(u))+' &#8599;</a>';
+const S=(items)=>'<div class="src">Sources: '+items.map(x=>A(x[0],x[1])).join(' &middot; ')+' &middot; retrieved '+UPDATED+'</div>';
+const GUIDES=[
+['ap','AP game types'],['mhb','Readable MHB meters'],['fp','Max free play'],['denom','Payback by denom'],['rtp','RTP & house edge'],['rank','Player-friendly ranking'],['law','Legal & limits'],['src','Sources']];
+let curGuide='ap';
+function renderGuide(id){
+  curGuide=id;
+  $('#seg').innerHTML=GUIDES.map(g=>'<button class="chip'+(g[0]===id?' on':'')+'" data-g="'+g[0]+'">'+esc(g[1])+'</button>').join('');
+  $('#doc').innerHTML=(GUIDE_BODY[id]||(()=>''))();
+  $('#view-guides').scrollTop=0;
+  if(id==='rank')wireRank();
+}
+$('#seg').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)renderGuide(b.dataset.g)});
+const GUIDE_BODY={
+ap:()=>`<h2>AP game types &mdash; what players look for</h2>
+<div class="box warn"><b>Scope.</b> Legitimate, publicly-visible edges only. This app does not list or encourage glitch exploits or cheating. Deliberately exploiting a malfunction, or using devices to analyze games, can be a crime under Nevada gaming law (NRS Chapter 465, e.g. NRS 465.075), and casinos can bar or trespass patrons.</div>
+<p>Almost every slot is a plain negative-expectation game. The exceptions are games where something of value <i>persists</i> between players, or where a casino promotion adds value. An "AP" edge is usually small, volatile and capped by bet limits &mdash; treat everything below as "near break-even when everything lines up", not income.</p>
+<h3>1. Must-hit-by (MHB) progressives</h3><p>A jackpot with a published ceiling; the trigger is a hidden number between the reset and the ceiling. A meter near the ceiling is more likely to pop soon, but not guaranteed for you, and on a linked bank anyone can win it. <b>Evaluate:</b> read reset &amp; cap on the glass, note the meter rise rate and minimum bet, compare meter vs cap, and see the EV section in <i>Readable MHB meters</i>.</p>
+<h3>2. Persistent-state / accumulator games</h3><p>Counters, frames, bubbles or wild banks that stay on the cabinet after a player leaves (e.g. Regal Riches wild meters, Buffalo Link head counter). <b>Evaluate:</b> identify the exact title and version, read every meter (per bet level), compare to a published threshold, and confirm the bet needed to access the stored state. Many are "perceived persistence" (cosmetic) &mdash; see the MHB page.</p>
+<h3>3. Full-pay video poker</h3><p>Paytables whose theoretical return with perfect strategy and max coins is at or above ~99.5% (full-pay JoB 9/6 = 99.54%, NSUD deuces 99.73%, 10/6 DDB 100.07%). <b>Evaluate:</b> read the paytable (full house / flush columns), play max coins, know the strategy, and add club cash-back/promos for the true return. See RTP &amp; house edge.</p>
+<h3>4. Promo / free-play stacking</h3><p>New-member offers, kiosk drawings, multiplier days and free-play mailers can return more than the money you must risk. <b>Evaluate:</b> read the rules (loss minimums, expiry clocks, "play-through" on free play) and compare the expected value of the promo to cost of play. See Max free play.</p>
+<h3>5. Tournaments</h3><p>Slot tournaments with free or carded-play entry (e.g. Nugget Thursdays, Peppermill $25,000 Bonus Times) can be positive-value when entry is free. <b>Evaluate:</b> entry rules, prize pool vs number of entrants, and time limits.</p>
+<h3>6. Cash-back / rebate</h3><p>Club points that convert to free play or cash: e.g. Nugget 100 pts = $1; Atlantis $1 comp = $0.50 free play; Caesars 200 credits = $1. <b>Evaluate:</b> points per $ coin-in, the rebate on a game's hold, and tier multipliers.</p>
+${S([['https://www.apslot.com/blogs/advantage-play-blog/advantage-play-slots-guide'],['https://wizardofodds.com/games/slots/mystery-jackpot-ainsworth/'],])}`,
+
+mhb:()=>`<h2>Readable must-hit-by meters &amp; pots</h2>
+<div class="box warn"><b>Legal note.</b> Reading the screen and doing mental math is legal. NRS 465.075 makes it unlawful to use, or possess with intent to use, any computerized, electronic, electrical or mechanical device, software or hardware designed to obtain an advantage at a game in a licensed gaming establishment &mdash; including one that projects outcomes, tracks cards, analyzes the probability of an event, or analyzes playing/betting strategy. <b>This app is for at-home planning only</b> and contains no on-floor calculator. Casinos may still refuse your play or bar you. ${A('https://law.justia.com/codes/nevada/chapter-465/statute-465-075/','NRS 465.075 text')}</div>
+<p>Casino floor lists are almost never published, so per-casino game presence is shown on a casino's sheet only when a source reports it. <b>Reno-area reports found:</b> Atlantis (a blog reports Colossal Reels progressives that must hit before $500; a December 2026 casino-wide "Red Hot Riches" progressive is guaranteed by $150,000) and Peppermill (Dragon Link &mdash; a <i>random</i>, not must-hit-by, progressive &mdash; plus Huff N Puff Money Mansion and Ultimate Fire Link Triple Nova seen in casino videos; their meter mechanics are <span class="nv">unverified</span>). No floor report was found confirming Regal Riches, Buffalo Link or the other games below in any Reno-area casino &mdash; <b>presence is unverified everywhere</b>, so check the floor.</p>
+<h3>Game-by-game</h3>
+<div class="tw"><table><tr><th>Game</th><th>What the meter is</th><th>Real or cosmetic?</th><th>Per bet level? Faster fill at higher bet?</th></tr>
+<tr><td><b>Regal Riches / Prosperity Pearl</b> (IGT)</td><td>4 wild banks (Wizard of Odds ranges, reset&rarr;must-hit-by): Blue 5&rarr;50, Purple 30&rarr;75, Green 40&rarr;100, Yellow 50&rarr;125. Purple/Green/Yellow award 10 free games spending the banked wilds; Blue releases wilds in the base game. Community entry thresholds (approximate, casino-RTP dependent, debated): blue 8, purple 56, green 81, yellow 106.</td><td><b>Real persistent state</b> (carries to the next player). The flame behind a meter that is past its average is <b>cosmetic</b> &mdash; it does not mean a bonus is due (Lost Cabin Consulting).</td><td><b>Each bet level keeps its own four banks</b> &mdash; check all bet levels. Banks advance as wilds / colored gems land, not by wager size; whether a higher bet fills faster is not stated.</td></tr>
+<tr><td><b>Buffalo Link</b> (Aristocrat)</td><td>Buffalo-head counter, starts at 100, bonus must hit before 1,800; accrues ~1.7 heads/spin. Entry-point estimates range from 1,350 to 1,700 depending on source; Run the Slots puts the crossover at ~1,600. Bonus is Hold &amp; Spin or 8 free games; high variance.</td><td>Real persistent counter (green text above reel 5).</td><td>Each bet level carries its own counter and the game runs at several denominations that are not interchangeable (Run the Slots). Fill-rate vs bet size not stated.</td></tr>
+<tr><td><b>Huff N' Puff &ldquo;We've Had Enough&rdquo;</b> (Light &amp; Wonder)</td><td>Persistent frames and column-completion states left on the screen.</td><td>Real but bounded: on the <i>social</i> build each column's frames run on a three-spin counter and unfinished progress is wiped when it expires. The Hard Hat Edition's hat is "perceived persistence" (manufacturer's words) &mdash; nothing carries to the next player (Lost Cabin).</td><td>Cabinet counter rules, cross-player and bet-level behavior are <b>not published</b> &mdash; "verify on the machine" (Lost Cabin, Slots Calculated).</td></tr>
+<tr><td><b>Must-hit-by mystery jackpots</b> (Ainsworth, per Wizard of Odds)</td><td>Jackpot starts at a floor and must hit by a cap; trigger point is uniform in between. Red Rock, May 9 2013: Minor $20&rarr;$50 at 0.45% rise; Major $350&rarr;$400 at 0.20% rise.</td><td>Hidden but bounded. WoO notes AGS must-hit-by jackpots (rumor) rarely hit far below the cap, so the uniform assumption fails for AGS.</td><td>Meter rise is a % of each bet, so a higher bet moves the meter faster per spin but costs more per spin.</td></tr>
+<tr><td><b>Atlantis Colossal Reels / Red Hot Riches</b></td><td>Blog: "Super" and "Ultimate" Colossal must hit before $500. Atlantis Dec 2026: Red Hot Riches starts at $100,000, guaranteed by $150,000, any slot with a Monarch card.</td><td>Must-hit cap is stated by the casino/blog; hidden trigger; casino-wide promo meter, not a single cabinet.</td><td>Not stated: unverified.</td></tr>
+<tr><td><b>Cash Falls, Hold N Gold, Wu Wu Coins</b></td><td>apslot classes these as 10-spin cycle games (a fixed cycle that resolves on a set spin; read the cycle position).</td><td>Cycle state per apslot; short-lived.</td><td>Not stated: unverified.</td></tr>
+<tr><td><b>Random-trigger meters</b></td><td>Big climbing meters with <b>no hard cap</b> (apslot). "Should hit soon" is not "must hit before X"; bankroll needs are far larger.</td><td>A high meter does not mean a hit is due. Dragon Link (Peppermill) is described as random, not must-hit-by.</td><td>n/a</td></tr>
+<tr><td>Golden Egypt / Grand Pots, Treasure Box, Mo Mummy, Phoenix Link, Cash Machine, Coin Combo, Ocean Magic, Wonder 4, Lightning Link</td><td colspan=3><span class="nv">Not researched / Not verified</span> &mdash; no source describing these titles' meter mechanics was gathered, so they are intentionally not characterised here.</td></tr></table></div>
+<h3>EV of sitting near full vs. early (illustrative model)</h3>
+<div class="box">Assumptions (all labeled): trigger is uniform between current meter <b>x</b> and cap <b>M</b>; meter rises by fraction <b>r</b> of each wager (you are the only player); base game (excluding the progressive) loses <b>h</b> per $ wagered.<br>
+Expected payout &asymp; (x + M)/2<br>Expected wagering until hit &asymp; (M &minus; x)/(2r)<br><b>EV &asymp; (x + M)/2 &minus; h&middot;(M &minus; x)/(2r)</b><br>Break-even meter: x* = M&middot;(h/r &minus; 1)/(h/r + 1).</div>
+<div class="box"><b>Worked example</b> (not Reno-specific): Wizard of Odds' Ainsworth "Major" at Red Rock, May 9, 2013 &mdash; start $350, must hit by $400, rise 0.20% (r = 0.002). <i>Assumed</i> h = 8%. Then h/r = 40 and x* = 400&middot;39/41 &asymp; <b>$380.5</b>.<br>At x = $395: EV &asymp; 397.5 &minus; 0.08&middot;5/(0.004) = 397.5 &minus; 100 = <b>+$297.5</b> (needs ~$1,250 of wagering).<br>At x = $350 (reset): EV &asymp; 375 &minus; 1,000 = <b>&minus;$625</b> (needs ~$12,500 of wagering).<br>Real games differ (rates, caps, bet minimums, shared banks, volatility, bankroll). Different h moves x* a lot. Illustration only.</div>
+<h3>Casino countermeasures (reported)</h3>
+<ul><li><b>Analytics:</b> at the World Game Protection Conference (CDC Gaming, March 2026) surveillance executives described flagging play on machines in a "positive state, either persistent or must hit" and players putting in small amounts with low play rates (via apslot).</li>
+<li><b>Identifying APs and responding:</b> casinos look at rated players for high handle concentration with unusually high win and visit rates; tactics include not offering them promotions, removing the slots, moving them to less desirable floor locations, and barring them (US Bets, 2024).</li>
+<li><b>Bar / refuse play:</b> casinos can refuse play, ask you to leave or bar you even though slot advantage play is legal (apslot).</li>
+<li><b>Club rules:</b> GSR and Boomtown rules say multipliers can be removed or reduced "for any reason, including suspicion of advantage play".</li>
+<li><b>Persistence resets:</b> a 2014 Wizard of Vegas forum anecdote describes a game whose bonus progress reset if the credit balance stayed under 1 credit for ~20-30 seconds (a countdown was displayed) &mdash; anecdotal, title and location unverified.</li>
+<li><b>Meter resets, moving or removing cabinets, chair-holding rules and card-in requirements at specific Reno casinos:</b> <span class="nv">Not verified</span> &mdash; no Reno-area policy was found.</li></ul>
+${S([['https://www.lostcabinconsultingllc.com/slot-intelligence-regal-riches'],['https://wizardofodds.com/games/slots/regal-riches-prosperity-pearl/'],['https://www.apslot.com/pages/game-list/regal-riches'],['https://runtheslots.com/learn/buffalo-link-strategy'],['https://runtheslots.com/learn/huff-n-puff-strategy'],['https://www.lostcabinconsultingllc.com/slot-intelligence-huff-n-puff'],['https://slotscalculated.com/huff-n-puff-weve-had-enough/'],['https://www.apslot.com/pages/game-list'],['https://wizardofodds.com/games/slots/mystery-jackpot-ainsworth/'],['https://www.chipcage.com/best-slots-to-play-at-atlantis-reno/'],['https://www.usbets.com/is-there-really-advantage-slot-player/','US Bets (casino countermeasures)'],['https://wizardofvegas.com/forum/gambling/slots/20253-accumulator-slots/']])}`,
+
+fp:()=>`<h2>How to maximize free play (sourced)</h2>
+<ol>
+<li><b>Join each club in person with ID.</b> Atlantis: no online enrollment (sign up in person at the Monarch Rewards desk); GSR: enroll in person with valid ID. New-member clocks often start at sign-up (Nugget 24 h, Atlantis 48 h, Peppermill 2 days; GSR same-day offers).</li>
+<li><b>Read the loss/play requirement.</b> Nugget's new-member prize (up to $500) requires at least $50 in gaming <i>loss</i> within 24 h; Peppermill requires base tier points on slots (25/50/150/350/600/1,200); Baldini's pays $10 + $10 weekly for three weeks.</li>
+<li><b>Redeem before it expires.</b> Nugget free play: 7 days (promo rules) or 24 h from activation (brochure); Peppermill new-member free play 30 days; GSR Mystery Free Play 7 days; Atlantis new-member free play is redeemed at the Monarch Rewards kiosk within 48 h of sign-up; Peppermill's new-member free play must be redeemed at a kiosk by 11:59pm the day after enrolling.</li>
+<li><b>Swipe at kiosks on promo days.</b> GSR Mystery Free Play (Tuesdays in December), Peppermill multiplier days must be activated at a kiosk before play, Caesars multipliers require a swipe.</li>
+<li><b>Always play carded.</b> Nugget and others: rewards only for tracked play. Peppermill: "base" tier points exclude bonus multiplier points for new-member and tier thresholds.</li>
+<li><b>Ask about hosts and mailers.</b> Atlantis hosts start at Sapphire (15,000 tier pts); GSR hosts for top tiers; Tamarack/Boomtown/Baldini's send mailers; offers are based on tracked play.</li>
+<li><b>New accounts only.</b> Peppermill's new-member offer is for new accounts only and only at the property of enrollment (Atlantis offers likewise only at the issuing property).</li>
+<li><b>Know the AP clause.</b> GSR/Boomtown rules say multipliers may be removed on suspicion of advantage play.</li></ol>
+${S([['https://www.cnty.com/fileadmin/content/Nugget/Casino/Rules/2026/New_Member_Winners%E2%80%99_Zone_Win_up_to__500__Rules.pdf','Nugget new-member rules'],['https://www.peppermillreno.com/gaming/passport-rewards/new-member-bonus/','Peppermill new member'],['https://atlantiscasino.com/monarchrewards','Atlantis Monarch Rewards'],['https://atlantiscasino.com/faq','Atlantis FAQ'],['https://www.grandsierraresort.com/infinity-rewards','GSR Infinity Rewards']])}
+<h3>New-member offers (summary)</h3><div class="tw"><table><tr><th>Casino</th><th class="n">Up to</th><th>Key condition</th></tr>
+${DATA.filter(c=>c.newmem_has).sort((a,b)=>b.newmem_max-a.newmem_max).map(c=>'<tr><td><a href="#'+c.id+'" onclick="openSheet(\''+c.id+'\');return false">'+esc(c.name)+'</a></td><td class="n">'+(c.newmem_chance?'chance of $1,000':'$'+c.newmem_max.toLocaleString())+'</td><td>'+esc(c.newmem.t.slice(0,130))+'&hellip;</td></tr>').join('')}</table></div>
+<div class="box">"Max free play" for casinos not listed is <span class="nv">Not verified</span>. Rail City's site was blocked by a captcha during research; Nugget's $100 Match Play for existing members ran October 2026 only; no December loss-match promo for existing members was found.</div>`,
+
+denom:()=>{
+  const r=GL.rtp,cols=r.cols;
+  const mx=Math.max(...r.rows.flatMap(x=>Object.values(x.vals)));
+  const dv=['Penny (1¢)','Nickel (5¢)','Quarter (25¢)','$1','$5','$25','$100','Multi-denom','All slots'];
+  let h='<h2>Payback by denomination</h2><div class="box"><b>Nevada Gaming Control Board, Monthly Revenue Report &mdash; October 2026</b><br>Period: twelve months 11/1/2025 &ndash; 10/31/2026, "All Nonrestricted Locations". Win % = reported win &divide; total dollars played (hold). <b>Implied RTP = 100% &minus; win %.</b> Area-level only, not per casino. '+A(r.source,'NGCB PDF')+' &middot; retrieved '+r.retrieved+'</div>';
+  h+='<div class="tw"><table><tr><th>Area</th>'+cols.map(c=>'<th class="n">'+esc(c)+'</th>').join('')+'</tr>'+r.rows.map(x=>'<tr><td>'+esc(x.area)+'</td>'+cols.map(c=>'<td class="n">'+(x.vals[c]!=null?x.vals[c].toFixed(2)+'%':'&mdash;')+'</td>').join('')+'</tr>').join('')+'</table></div><div class="legend">Cells show <b>win % (hold)</b>. &ldquo;&mdash;&rdquo; = not published for that area (fewer than 3 licensees). Implied RTP = 100 &minus; value (e.g. Reno all slots 5.59% hold &rarr; 94.41% RTP).</div>';
+  h+='<h3>Implied RTP by denomination (bars)</h3><div class="legend">Higher bar = higher implied RTP. Axis starts at 85%.</div>';
+  const pick=['Reno area','Sparks area','North Lake Tahoe (NV) area','Carson Valley (Carson City, Minden, Gardnerville)','Nevada statewide','Las Vegas Strip'];
+  dv.forEach(d=>{
+    h+='<div style="margin-top:10px"><b>'+esc(d)+'</b>';
+    r.rows.filter(x=>pick.includes(x.area)&&x.vals[d]!=null).forEach(x=>{const rtp=100-x.vals[d];const w=Math.max(2,(rtp-85)/(100-85)*100);h+='<div class="barrow"><span>'+esc(x.area.replace(' (Carson City, Minden, Gardnerville)','').replace(' area',''))+'</span><div class="bar" style="width:'+w+'%"></div><span class="v">'+rtp.toFixed(2)+'%</span></div>'});
+    h+='</div>';
+  });
+  h+='<h3>Reading the numbers</h3><ul>'+r.notes.map(n=>'<li>'+esc(n).replace(/(https:\/\/\S+?)\s*\(Rev/,'<a href="$1" target="_blank" rel="noopener">Regulation 14</a> (Rev')+'</li>').join('')+'</ul>';
+  h+='<div class="box"><b>What the data does and doesn\'t say.</b> In the Oct-2026 report, Reno\'s $1 slots held 4.91% (95.09% RTP) while penny slots held 6.73% (93.27%), nickel 9.80% (90.20%) and $25 10.96% (89.04%); Sparks was lower hold across the board (all slots 5.34%). Those are area aggregates dominated by whichever machines each floor runs; they don\'t identify a "loose" casino. Per-casino "loosest" claims (Casino Player / Strictly Slots awards, forum posts) were not gathered in this pass &mdash; <span class="nv">Not verified</span>. UNLV Center for Gaming Research tables were not separately pulled; NGCB is the primary source.</div>';
+  h+=S([[r.source,'NGCB Oct-2026 Monthly Revenue Report'],['https://www.gaming.nv.gov/about-us/gaming-revenue-information-gri/','NGCB revenue index'],['https://toolsgambling.com/blog/loosest-slots-reno','toolsgambling (Aug-2026 cross-check)']]);
+  return h;
+},
+
+rtp:()=>`<h2>RTP &amp; house edge</h2>
+<h3>Slots</h3><p>Nevada Gaming Commission Regulation 14.040(1)(a) requires every gaming device to theoretically pay back <b>at least 75%</b> for each wager available. Individual machine paybacks aren't posted for players. Area aggregates are on the <i>Payback by denom</i> page (Reno all slots: 94.41% implied RTP, 12 months to 10/31/2026).</p>
+<h3>Video poker (optimal strategy, max coins)</h3>
+<div class="tw"><table><tr><th>Game / paytable</th><th class="n">Return</th></tr>${GL.vp_table.map(v=>'<tr><td>'+esc(v.g)+'</td><td class="n">'+v.r.toFixed(2)+'%</td></tr>').join('')}</table></div>
+<div class="legend">${esc(GL.vp_note)}</div>
+${S([['https://wizardofodds.com/games/video-poker/summary/','Wizard of Odds summary'],['https://wizardofodds.com/games/video-poker/strategy/double-double-bonus/10-6/','WoO DDB 10/6'],['https://wizardofodds.com/games/video-poker/strategy/double-double-bonus/9-6/','WoO DDB 9/6'],['https://www.vpfree2.com/casinos/reno-tahoe','vpFREE2 Reno-Tahoe']])}
+<h3>Where Reno-area video poker is reported (vpFREE2; undated crowd reports)</h3><div class="tw"><table><tr><th>Casino</th><th class="n">Best</th><th>Game</th></tr>
+${DATA.filter(c=>c.vp_present).sort((a,b)=>b.bestvp-a.bestvp).map(c=>{const g=c.vp[0];return '<tr><td><a href="#'+c.id+'" onclick="openSheet(\''+c.id+'\');return false">'+esc(c.name)+'</a></td><td class="n">'+g.pct.toFixed(2)+'%</td><td>'+esc(g.game)+' ('+esc(g.dens.slice(0,5).join(', '))+')</td></tr>'}).join('')}</table></div>
+<div class="box">vpFREE2 lists mainly the better paytables, so absence of a game isn't proof a casino doesn't spread it, and reports can be stale. A third-party guide claims Silver Legacy has "100% video poker"; vpFREE2's listing shows 99.54% best &mdash; unresolved, <span class="nv">unverified</span>. A Reno-area casino's full-pay game count is usually a handful of machines in specific banks.</div>
+<h3>Casino-specific / boosted machines</h3><p>Sourced items only: vpFREE2 is the only source used for per-casino video poker inventory. Casino-specific boosted video poker or slot machines: <span class="nv">none found / Not verified</span>. Exploiting machine malfunctions can be a crime; not encouraged here.</p>
+<h3>Blackjack (rules matter)</h3><p>Per-casino reported blackjack rules are in each casino's sheet (sources: Easy Money Blackjack Reno chart &mdash; older rows, comments from 2013-2020; blackjack.tools records updated 25 Nov 2026 for Eldorado and J Resort). Most reported Reno tables are <b>3:2, dealer hits soft 17 (H17)</b>; <b>6:5</b> tables also exist at Atlantis (weekend game), Cal Neva, Eldorado, GSR, J Resort and Silver Legacy. Read the table sign &mdash; 6:5 adds roughly 1.4 percentage points of house edge vs 3:2 on a typical rule set (standard blackjack math). NGCB reports Reno blackjack hold of 18.36% and Sparks 18.43% (12 months to 10/31/2026) &mdash; hold on money <i>converted to chips</i>, not the house edge per hand.</p>
+<h3>Craps &amp; roulette (math, not casino-specific)</h3><p>Pass/Don't Pass ~1.41% / ~1.36% house edge; free odds carry 0%; double-zero roulette 5.26%, single-zero 2.70%. Single-zero roulette in the Reno area: <span class="nv">Not verified</span>. NGCB Reno hold: craps 14.74%, roulette 22.26% (hold &ne; edge).</p>
+<div class="box warn">House edge is a long-run average; short sessions vary widely. Free play is usually not cashable &mdash; wins only.</div>`,
+
+rank:()=>`<h2>&ldquo;Most player-friendly on paper&rdquo;</h2>
+<div class="box">An on-paper score out of 100 built <b>only from sourced facts in this app</b>. Criteria and weights (also shown in each casino's sheet):</div>
+<div class="tw"><table><tr><th>Criterion</th><th class="n">Max</th><th>How scored</th></tr>${SCORE_CRIT.map(k=>'<tr><td>'+esc(k[0])+'</td><td class="n">'+k[1]+'</td><td>'+esc(k[2])+'</td></tr>').join('')}</table></div>
+<div class="box warn">Limits: a casino with little published data scores low even if it is good in person; vpFREE2 lists only the better paytables; new-member offers need play/loss; table rules are partly from older charts. Not a recommendation.</div>
+<div class="row" style="margin:8px 0"><select id="rk-sort"><option value="total">Sort: total</option><option value="vp">Sort: video poker</option><option value="fp">Sort: new-member FP</option><option value="bj">Sort: blackjack</option></select><select id="rk-area"></select></div>
+<div class="tw"><table id="rk-t"></table></div>`,
+
+law:()=>`<h2>Legal &amp; limits</h2>
+<ul><li><b>Reading the screen and mental math are legal</b> (choosing a machine from what is visible). <b>Devices/software that project outcomes or analyze probability or strategy are not</b> (NRS 465.075). Use this app at home.</li>
+<li><b>Malfunctions:</b> deliberately exploiting a machine malfunction can be prosecuted under Nevada gaming-crime law (NRS Chapter 465) &mdash; report malfunctions to staff. Nothing here lists or encourages glitch exploits.</li>
+<li><b>Casinos are private property:</b> they can refuse play, bar or trespass patrons, remove promotions, and void multipliers on suspicion of advantage play.</li>
+<li><b>Data limits:</b> floors change; vpFREE2 and forum items are player-reported; promos change without notice; verify in person. 21+. Problem gambling help: 1-800-522-4700.</li></ul>
+${S([['https://law.justia.com/codes/nevada/chapter-465/statute-465-075/','NRS 465.075'],['https://www.apslot.com/blogs/advantage-play-blog/advantage-play-slots-guide','apslot guide'],['https://scholars.law.unlv.edu/glj/vol3/iss2/7','UNLV Gaming Law Journal'],['https://www.gaming.nv.gov/contentassets/d6342a488e944e6aa02337fa9d3c94e5/regulation-14-as-of-08-26.pdf','Regulation 14 (Rev 08/26)']])}`,
+
+src:()=>`<h2>Key sources</h2><ul>${[
+['https://www.gaming.nv.gov/contentassets/a7958398526e4e309d248ea35a2a20dd/monthly-revenue-report----october-2026.pdf','NGCB Monthly Revenue Report, Oct 2026 (slot hold by denomination/area)'],
+['https://www.vpfree2.com/casinos/reno-tahoe','vpFREE2 Reno-Tahoe video poker listings'],
+['https://wizardofodds.com/games/video-poker/summary/','Wizard of Odds video poker tables'],
+['https://www.cnty.com/fileadmin/content/Nugget/Casino/Rules/2026/New_Member_Winners%E2%80%99_Zone_Win_up_to__500__Rules.pdf','Nugget promotion rules (cnty.com)'],
+['https://www.peppermillreno.com/gaming/passport-rewards/new-member-bonus/','Peppermill Passport Rewards'],
+['https://atlantiscasino.com/monarchrewards','Atlantis Monarch Rewards'],
+['https://www.grandsierraresort.com/infinity-rewards','Grand Sierra Infinity Rewards'],
+['https://legendsbaycasino.com/new-member-bonus/','Legends Bay LB Rewards'],
+['https://baldinis.com/rewards-promotions/','Baldini\'s promotions'],
+['https://www.tamarackcasino.com/casino-promotions','Tamarack promotions'],
+['https://www.boomtownreno.com/players-club','Boomtown Players Club'],
+['https://www.bonanzacasino.com/players-club/','Bonanza Fort Reno club'],
+['https://blackjack.tools/casino/eldorado-reno-reno-289','blackjack.tools (Eldorado, J Resort, Alamo)'],
+['https://easymoneyblackjack.com/reno-nv-blackjack-rules-conditions/','Easy Money Blackjack Reno chart (older rows)'],
+['https://www.williamhill.us/where-to-register-your-william-hill-us-mobile-application/','William Hill NV location list (addresses)'],
+
+['https://nominatim.openstreetmap.org/','OpenStreetMap Nominatim (coordinates)']
+].map(s=>'<li>'+A(s[0],s[1])+'</li>').join('')}</ul>
+<div class="box">Not covered: tavern/route operators (Dotty's, Grampy's, JJ's Sports &amp; Spirits &mdash; restricted licences, 15 machines or fewer), Topaz Lodge (south of Gardnerville) and Dayton, Silver Springs; no casino found in Lockwood/Mustang. Closed properties (Harrah's Reno, Siena) are excluded.</div>`
+};
+function wireRank(){
+  const areas=['All',...Array.from(new Set(DATA.map(c=>c.area)))];
+  $('#rk-area').innerHTML=areas.map(a=>'<option>'+esc(a)+'</option>').join('');
+  const draw=()=>{
+    const k=$('#rk-sort').value,ar=$('#rk-area').value;
+    const idx={total:null,vp:0,fp:1,bj:2}[k];
+    let a=DATA.filter(c=>ar==='All'||c.area===ar).sort((x,y)=>idx==null?y.sc.total-x.sc.total:(y.sc.parts[idx]-x.sc.parts[idx])||y.sc.total-x.sc.total);
+    $('#rk-t').innerHTML='<tr><th>#</th><th>Casino</th><th class="n">VP</th><th class="n">FP</th><th class="n">BJ</th><th class="n">Dec</th><th class="n">Club</th><th class="n">Tourn</th><th class="n">MHB</th><th class="n">Total</th></tr>'+a.map((c,i)=>'<tr><td>'+(i+1)+'</td><td><a href="#'+c.id+'" onclick="openSheet(\''+c.id+'\');return false">'+esc(c.name)+'</a></td>'+c.sc.parts.map(p=>'<td class="n">'+p+'</td>').join('')+'<td class="n"><b>'+c.sc.total+'</b></td></tr>').join('');
+  };
+  $('#rk-sort').onchange=draw;$('#rk-area').onchange=draw;draw();
+}
+
+</script>
+<script>
+buildControls();
+$('#upd').textContent=UPDATED;$('#cnt').textContent=DATA.length;
+renderList();
+if(location.hash.length>1){const id=location.hash.slice(1);if(DATA.some(c=>c.id===id))openSheet(id)}
+</script>
+</body>
+</html>
