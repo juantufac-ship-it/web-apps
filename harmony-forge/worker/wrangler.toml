@@ -1,0 +1,21 @@
+name = "harmony-forge"
+main = "harmony-forge-worker.js"
+compatibility_date = "2024-11-01"
+
+[vars]
+AI_BASE_URL = "https://api.x.ai/v1"
+AI_MODEL = "grok-3-mini"
+# Lock the Worker to your page once it works, e.g. "https://juantufac-ship-it.github.io"
+ALLOWED_ORIGIN = "*"
+
+# 1) npx wrangler kv namespace create REMIXES   -> paste the id below
+[[kv_namespaces]]
+binding = "REMIXES"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
+
+# 2) npx wrangler r2 bucket create harmony-forge-audio
+[[r2_buckets]]
+binding = "AUDIO"
+bucket_name = "harmony-forge-audio"
+
+# 3) npx wrangler secret put AI_API_KEY
